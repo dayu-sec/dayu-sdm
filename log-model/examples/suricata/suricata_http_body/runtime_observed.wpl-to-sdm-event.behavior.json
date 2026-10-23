@@ -1,0 +1,342 @@
+{
+  "sample": "runtime_observed.expected-sdm-event.behavior.json",
+  "mapping_id": "suricata.suricata_http_body.behavior.v3",
+  "mapping_status": "m3_behavior_candidate",
+  "contract": "07-sdm-event-behavior",
+  "wpl_fields": 21,
+  "mapped": 7,
+  "source_private": 9,
+  "dropped": 0,
+  "note": "来源是靶机 http-body-data(dir)+http_body_shipper.py 的转发行（同构于 fluent-bit 外包），不是 EVE；对标 suricata_http（同 (五元组,tx_id) join）。",
+  "rows": [
+    {
+      "wpl": "wrapper_date",
+      "wpl_value": "2026-10-09 03:11:03",
+      "sdm_path": [
+        "extensions",
+        "source_private",
+        "wrapper_date"
+      ],
+      "expected_path": "extensions.source_private.wrapper_date",
+      "expected_value": "2026-10-09 03:11:03",
+      "status": "source_private",
+      "note": "采集器外包层时间",
+      "evidence": "lab_target_20261009"
+    },
+    {
+      "wpl": "log_source_path",
+      "wpl_value": "/opt/suricata/logs/http/203.0.113.154_58616-198.51.100.130_8869-0-ts.data",
+      "sdm_path": [
+        "extensions",
+        "source_private",
+        "log_source_path"
+      ],
+      "expected_path": "extensions.source_private.log_source_path",
+      "expected_value": "/opt/suricata/logs/http/203.0.113.154_58616-198.51.100.130_8869-0-ts.data",
+      "status": "source_private",
+      "note": "",
+      "evidence": "lab_target_20261009"
+    },
+    {
+      "wpl": "observer_ip",
+      "wpl_value": "198.51.100.130",
+      "sdm_path": [
+        "observation",
+        "observer",
+        "device",
+        "ip"
+      ],
+      "expected_path": "observation.observer.device.ip",
+      "expected_value": "198.51.100.130",
+      "status": "mapped",
+      "note": "host_ip",
+      "evidence": "lab_target_20261009"
+    },
+    {
+      "wpl": "observer_host",
+      "wpl_value": "lab-target-01",
+      "sdm_path": [
+        "extensions",
+        "source_private",
+        "observer_host"
+      ],
+      "expected_path": "extensions.source_private.observer_host",
+      "expected_value": "lab-target-01",
+      "status": "source_private",
+      "note": "",
+      "evidence": "lab_target_20261009"
+    },
+    {
+      "wpl": "observer_product_source",
+      "wpl_value": "suricata",
+      "sdm_path": [
+        "extensions",
+        "source_private",
+        "observer_product_source"
+      ],
+      "expected_path": "extensions.source_private.observer_product_source",
+      "expected_value": "suricata",
+      "status": "source_private",
+      "note": "",
+      "evidence": "lab_target_20261009"
+    },
+    {
+      "wpl": "date",
+      "wpl_value": "2026-10-09T03:10:48.368227+0000",
+      "sdm_path": [
+        "meta",
+        "occur_time"
+      ],
+      "expected_path": "meta.occur_time",
+      "expected_value": "2026-10-09T03:10:48.368227+0000",
+      "status": "mapped",
+      "note": "内层 timestamp",
+      "evidence": "lab_target_20261009"
+    },
+    {
+      "wpl": "event_type",
+      "wpl_value": "http_body",
+      "sdm_path": [
+        "extensions",
+        "source_private",
+        "event_type"
+      ],
+      "expected_path": "extensions.source_private.event_type",
+      "expected_value": "http_body",
+      "status": "source_private",
+      "note": "选路判据 http_body",
+      "evidence": "lab_target_20261009"
+    },
+    {
+      "wpl": "src_ip",
+      "wpl_value": "203.0.113.154",
+      "sdm_path": [
+        "subject",
+        "endpoint",
+        "ip"
+      ],
+      "expected_path": "subject.endpoint.ip",
+      "expected_value": "203.0.113.154",
+      "status": "mapped",
+      "note": "",
+      "evidence": "lab_target_20261009"
+    },
+    {
+      "wpl": "src_port",
+      "wpl_value": 58616,
+      "sdm_path": [
+        "subject",
+        "endpoint",
+        "port"
+      ],
+      "expected_path": "subject.endpoint.port",
+      "expected_value": 58616,
+      "status": "mapped",
+      "note": "",
+      "evidence": "lab_target_20261009"
+    },
+    {
+      "wpl": "dest_ip",
+      "wpl_value": "198.51.100.130",
+      "sdm_path": [
+        "object",
+        "endpoint",
+        "ip"
+      ],
+      "expected_path": "object.endpoint.ip",
+      "expected_value": "198.51.100.130",
+      "status": "mapped",
+      "note": "",
+      "evidence": "lab_target_20261009"
+    },
+    {
+      "wpl": "dest_port",
+      "wpl_value": 8869,
+      "sdm_path": [
+        "object",
+        "endpoint",
+        "port"
+      ],
+      "expected_path": "object.endpoint.port",
+      "expected_value": 8869,
+      "status": "mapped",
+      "note": "",
+      "evidence": "lab_target_20261009"
+    },
+    {
+      "wpl": "tx_id",
+      "wpl_value": 0,
+      "sdm_path": [
+        "extensions",
+        "source_private",
+        "tx_id"
+      ],
+      "expected_path": "extensions.source_private.tx_id",
+      "expected_value": 0,
+      "status": "source_private",
+      "note": "与 suricata_http 的 join 键",
+      "evidence": "lab_target_20261009"
+    },
+    {
+      "wpl": "proto",
+      "wpl_value": "TCP",
+      "sdm_path": [
+        "facets",
+        "network",
+        "protocol"
+      ],
+      "expected_path": "facets.network.protocol",
+      "expected_value": "TCP",
+      "status": "mapped",
+      "note": "",
+      "evidence": "lab_target_20261009"
+    },
+    {
+      "wpl": "http_req_body",
+      "wpl_value": "username=testuser01&password=REDACTED&submit=Login",
+      "sdm_path": [
+        "extensions",
+        "source_private",
+        "http_request_body"
+      ],
+      "expected_path": "extensions.source_private.http_request_body",
+      "expected_value": "username=testuser01&password=REDACTED&submit=Login",
+      "status": "source_private",
+      "note": "完整原始报文不进 facet（字段目录）；未登记 body 叶子",
+      "evidence": "lab_target_20261009"
+    },
+    {
+      "wpl": "http_req_body_encoding",
+      "wpl_value": "utf-8",
+      "sdm_path": [
+        "extensions",
+        "source_private",
+        "http_request_body_encoding"
+      ],
+      "expected_path": "extensions.source_private.http_request_body_encoding",
+      "expected_value": "utf-8",
+      "status": "source_private",
+      "note": "",
+      "evidence": "lab_target_20261009"
+    },
+    {
+      "wpl": "body_direction",
+      "wpl_value": "request",
+      "sdm_path": [
+        "extensions",
+        "source_private",
+        "body_direction"
+      ],
+      "expected_path": "extensions.source_private.body_direction",
+      "expected_value": "request",
+      "status": "source_private",
+      "note": "-ts=request / -tc=response；方向与 (flow_id,tx_id) 一起构成 join 键",
+      "evidence": "lab_target_20261009"
+    },
+    {
+      "wpl": "http_resp_body",
+      "wpl_value": "",
+      "sdm_path": [
+        "extensions",
+        "source_private",
+        "http_resp_body"
+      ],
+      "expected_path": "extensions.source_private.http_resp_body",
+      "expected_value": "",
+      "status": "source_private",
+      "note": "响应体（-tc）；本样例是请求体，故为空",
+      "evidence": "lab_target_20261009"
+    },
+    {
+      "wpl": "http_resp_body_encoding",
+      "wpl_value": "",
+      "sdm_path": [
+        "extensions",
+        "source_private",
+        "http_resp_body_encoding"
+      ],
+      "expected_path": "extensions.source_private.http_resp_body_encoding",
+      "expected_value": "",
+      "status": "source_private",
+      "note": "响应体编码 utf-8|base64；本样例为空",
+      "evidence": "lab_target_20261009"
+    },
+    {
+      "wpl": "http_resp_body_length",
+      "wpl_value": "",
+      "sdm_path": [
+        "extensions",
+        "source_private",
+        "http_resp_body_length"
+      ],
+      "expected_path": "extensions.source_private.http_resp_body_length",
+      "expected_value": "",
+      "status": "source_private",
+      "note": "响应体原始字节数；本样例为空",
+      "evidence": "lab_target_20261009"
+    },
+    {
+      "wpl": "http_resp_body_truncated",
+      "wpl_value": "",
+      "sdm_path": [
+        "extensions",
+        "source_private",
+        "http_resp_body_truncated"
+      ],
+      "expected_path": "extensions.source_private.http_resp_body_truncated",
+      "expected_value": "",
+      "status": "source_private",
+      "note": "响应体是否被 32 KiB 截断；本样例为空",
+      "evidence": "lab_target_20261009"
+    }
+  ],
+  "writer_rules": [
+    {
+      "source": "constant.behavior",
+      "target": "event_kind",
+      "value": "behavior"
+    },
+    {
+      "source": "constant.activity",
+      "target": "meta.source_record.record_kind",
+      "value": "activity"
+    },
+    {
+      "source": "constant.network",
+      "target": "behavior.layer",
+      "value": "network"
+    },
+    {
+      "source": "constant.flow",
+      "target": "behavior.type",
+      "value": "flow"
+    },
+    {
+      "source": "constant.http_request",
+      "target": "behavior.operation",
+      "value": "http_request"
+    },
+    {
+      "source": "constant.observed",
+      "target": "behavior.outcome",
+      "value": "observed"
+    },
+    {
+      "source": "constant.suricata_http_body",
+      "target": "meta.source_record.log_type",
+      "value": "suricata_http_body"
+    },
+    {
+      "source": "constant.suricata.suricata_http_body.behavior.v3",
+      "target": "meta.mapping_id",
+      "value": "suricata.suricata_http_body.behavior.v3"
+    }
+  ],
+  "validation": {
+    "logical_schema": "passed",
+    "semantic_review": "candidate",
+    "physical_registry": "not_run",
+    "projection_consistency": "not_run",
+    "mapping_manifest": "not_run"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "event_type": "http_body",
+  "timestamp": "2026-10-09T03:10:48.368227+0000",
+  "src_ip": "203.0.113.154",
+  "src_port": 58616,
+  "dest_ip": "198.51.100.130",
+  "dest_port": 8869,
+  "tx_id": 0,
+  "proto": "TCP",
+  "http": {
+    "http_request_body_printable": "username=testuser01&password=REDACTED&submit=Login",
+    "http_request_body_encoding": "utf-8"
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "meta": {
+    "schema_version": "2.0",
+    "tenant_id": "",
+    "event_id": "evt-9183e584d99990ce1d12f48bb703454d92fae81fda615041a0690126255f46f3",
+    "occur_time": "2026-10-09T03:10:48.368Z",
+    "mapping_id": "suricata.suricata_http_body.behavior.v3",
+    "data_source": {
+      "vendor": "oisf",
+      "product": "suricata",
+      "category": "network",
+      "instance_id": "198.51.100.130"
+    },
+    "source_record": {
+      "log_id": "log-9183e584d99990ce1d12f48bb703454d",
+      "log_type": "suricata_http_body",
+      "log_name": "Suricata HTTP 请求体",
+      "record_kind": "activity"
+    }
+  },
+  "event_kind": "behavior",
+  "behavior": {
+    "layer": "network",
+    "operation": "http_request",
+    "outcome": "observed",
+    "type": "flow"
+  },
+  "subject": {
+    "endpoint": {
+      "geo": {
+        "city": "Jinrongjie (Xicheng District)",
+        "continent_name": "亚洲",
+        "country": "中国",
+        "country_code": "CN",
+        "latitude": 39.9236,
+        "longitude": 116.36,
+        "province": "Beijing"
+      },
+      "ip": "203.0.113.154",
+      "organization": {},
+      "port": 58616,
+      "system": {}
+    },
+    "entity_type": "endpoint",
+    "ref_id": "endpoint::203.0.113.154"
+  },
+  "object": {
+    "endpoint": {
+      "geo": {
+        "city": "Jinrongjie (Xicheng District)",
+        "continent_name": "亚洲",
+        "country": "中国",
+        "country_code": "CN",
+        "latitude": 39.9236,
+        "longitude": 116.36,
+        "province": "Beijing"
+      },
+      "ip": "198.51.100.130",
+      "organization": {},
+      "port": 8869,
+      "system": {}
+    },
+    "entity_type": "endpoint",
+    "ref_id": "endpoint::198.51.100.130"
+  },
+  "carriers": [],
+  "facets": {
+    "network": {
+      "direction": "L2L",
+      "protocol": "tcp"
+    }
+  },
+  "observation": {
+    "observation_id": "obs-9183e584d99990ce1d12f48bb703454d92fae81fda615041a0690126255f46f3",
+    "action": "record",
+    "observer": {
+      "device": {
+        "ip": "198.51.100.130",
+        "vendor": "oisf"
+      },
+      "entity_type": "device",
+      "ref_id": "device::198.51.100.130"
+    },
+    "evidence_refs": [
+      "source_record:log-9183e584d99990ce1d12f48bb703454d"
+    ]
+  },
+  "extensions": {
+    "source_private": {
+      "body_direction": "request",
+      "event_type": "http_body",
+      "http_request_body": "username=testuser01&password=REDACTED&submit=Login",
+      "http_request_body_encoding": "utf-8",
+      "log_source_path": "/opt/suricata/logs/http/203.0.113.154_58616-198.51.100.130_8869-0-ts.data",
+      "observer_host": "lab-target-01",
+      "observer_product_source": "suricata",
+      "tx_id": 0,
+      "wrapper_date": "2026-10-09 03:11:03"
+    }
+  }
+}

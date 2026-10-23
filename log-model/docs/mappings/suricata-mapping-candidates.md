@@ -15,6 +15,16 @@
 | `suricata_fileinfo` | `suricata.suricata_fileinfo.behavior.v1` | 协议文件元数据 | record | observed | `examples/suricata/suricata_fileinfo/` |
 | `suricata_anomaly` | `suricata.suricata_anomaly.behavior.v1` | 协议解析异常 | record | observed | `examples/suricata/suricata_anomaly/` |
 | `suricata_tls` | `suricata.suricata_tls.behavior.v1` | facets.tls | record | observed | `examples/suricata/suricata_tls/` |
+| `suricata_http_body` | `suricata.suricata_http_body.behavior.v3` | suricata_http（同一事务的报文体，v3 起含响应方向） | record | observed | `examples/suricata/suricata_http_body/` |
+
+> `suricata_http_body`（2026-10-09 建，2026-10-22 升 v3）：来源**不是 EVE**，是靶机 `http-body-data`(dir)
+> 的 `-ts.data` / `-tc.data` 经 `cloud-sec/collect/suricata/http_body_shipper.py` 转出的行
+> （全量报文体，不受 ET 规则命中与否影响）。
+> **请求体与响应体共用同一 log_type**，用 `source_private.body_direction`（`request`=`-ts` /
+> `response`=`-tc`）区分，`behavior.operation` 随之为 `http_request` / `http_response`；
+> 一次事务最多两条 body 事件，与 `suricata_http` 按 `(flow_id, tx_id)` **+ 方向** join。
+> 正文放 `extensions.source_private.http_request_body` / `…http_response_body`（完整原始报文不进 facet），
+> 响应体另带 `…_length`（原始字节数）与 `…_truncated`（采集侧 32 KiB 截断标记）；v2 历史记录无方向，按请求体处理。
 
 不进行为信封：
 
