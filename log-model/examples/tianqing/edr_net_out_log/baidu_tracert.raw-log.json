@@ -55,7 +55,7 @@
   "client_os_version_main": "Windows 10",
   "create_time": 1617094697,
   "path_level10": "",
-  "tracert": "到目的主机[198.51.100.207]的路由\r\n10.95.89.1\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n跟踪完成\r\n",
+  "tracert": "到目的主机[198.51.100.207]的路由\r\n192.0.2.197\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n请求超时\r\n跟踪完成\r\n",
   "outreach_address": "baidu.com",
   "client_os_version_describe": "Enterprise",
   "client_os_version_build_version": "10.0.18363",

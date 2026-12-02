@@ -9,7 +9,7 @@ COLUMNS(
   tenant_id_raw, alert_id_raw, created_time_raw, alert_display_id,
   source_alert_id, source_product, alert_name, description, alert_type,
   category_code, event_count, severity, detection_confidence, detection_risk_score,
-  workflow_status, verdict, closed_time_raw, updated_time_raw, first_seen_raw, last_seen_raw,
+  workflow_status, verdict, block_status, closed_time_raw, updated_time_raw, first_seen_raw, last_seen_raw,
   rule_id, rule_name, rule_version, rule_type, detection_engine, dedup_key, merge_id,
   correlation_id, case_id, primary_entity_id, primary_entity_type, primary_entity_value,
   primary_entity_role, primary_tactic_id, primary_technique_id, latest_analysis_id,
@@ -27,7 +27,7 @@ PROPERTIES(
   "desired_concurrent_number"="1", "max_error_number"="10000", "max_filter_ratio"="1.0",
   "max_batch_interval"="10", "max_batch_rows"="200000", "max_batch_size"="104857600",
   "format"="json",
-  "jsonpaths"="[\"$.tenant_id\",\"$.alert_id\",\"$.created_time\",\"$.alert_display_id\",\"$.source_alert_id\",\"$.source_product\",\"$.alert_name\",\"$.description\",\"$.alert_type\",\"$.category_code\",\"$.event_count\",\"$.severity\",\"$.detection_confidence\",\"$.detection_risk_score\",\"$.workflow_status\",\"$.verdict\",\"$.closed_time\",\"$.updated_time\",\"$.first_seen\",\"$.last_seen\",\"$.rule_id\",\"$.rule_name\",\"$.rule_version\",\"$.rule_type\",\"$.detection_engine\",\"$.dedup_key\",\"$.merge_id\",\"$.correlation_id\",\"$.case_id\",\"$.primary_entity_id\",\"$.primary_entity_type\",\"$.primary_entity_value\",\"$.primary_entity_role\",\"$.primary_tactic_id\",\"$.primary_technique_id\",\"$.latest_analysis_id\",\"$.latest_analysis_conclusion\",\"$.latest_analysis_confidence\",\"$.latest_analysis_summary\",\"$.latest_analysis_time\",\"$.assignee_id\",\"$.ticket_id\",\"$.extensions\"]",
+  "jsonpaths"="[\"$.tenant_id\",\"$.alert_id\",\"$.created_time\",\"$.alert_display_id\",\"$.source_alert_id\",\"$.source_product\",\"$.alert_name\",\"$.description\",\"$.alert_type\",\"$.category_code\",\"$.event_count\",\"$.severity\",\"$.detection_confidence\",\"$.detection_risk_score\",\"$.workflow_status\",\"$.verdict\",\"$.block_status\",\"$.closed_time\",\"$.updated_time\",\"$.first_seen\",\"$.last_seen\",\"$.rule_id\",\"$.rule_name\",\"$.rule_version\",\"$.rule_type\",\"$.detection_engine\",\"$.dedup_key\",\"$.merge_id\",\"$.correlation_id\",\"$.case_id\",\"$.primary_entity_id\",\"$.primary_entity_type\",\"$.primary_entity_value\",\"$.primary_entity_role\",\"$.primary_tactic_id\",\"$.primary_technique_id\",\"$.latest_analysis_id\",\"$.latest_analysis_conclusion\",\"$.latest_analysis_confidence\",\"$.latest_analysis_summary\",\"$.latest_analysis_time\",\"$.assignee_id\",\"$.ticket_id\",\"$.extensions\"]",
   "strip_outer_array"="false", "num_as_string"="true", "strict_mode"="false",
   "timezone"="Etc/UTC", "exec_mem_limit"="2147483648"
 )

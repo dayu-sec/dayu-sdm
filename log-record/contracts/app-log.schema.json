@@ -1,0 +1,214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cnb.cool/dy-sec/soloutions/dayu-sec/SDM2.0/log-record/contracts/app-log.schema.json",
+  "title": "app_log",
+  "description": "runtime_log.app_log (v2.0) Kafka 写入契约。覆盖容器化应用、非容器化应用与统一收集的通用日志。occur_time/ingest_time 为 unix 毫秒（正整数）；表内为 DATETIME(3) UTC。平台自身 tenant_id 固定 dayu-sec。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tenant_id",
+    "occur_time",
+    "raw_id",
+    "schema_version",
+    "log_domain",
+    "deploy_mode",
+    "source_type"
+  ],
+  "properties": {
+    "tenant_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": ".*\\S.*",
+      "description": "租户 ID；平台自身固定 dayu-sec，禁止空串或纯空白。"
+    },
+    "occur_time": {
+      "type": "integer",
+      "minimum": 1000000000000,
+      "description": "日志发生时间：Kafka 为 13 位 unix 毫秒正整数（>= 1000000000000）；表内 DATETIME(3) UTC。"
+    },
+    "raw_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": ".*\\S.*",
+      "description": "追踪 ID（非去重键，非 SDM event_id）；禁止空串或纯空白。"
+    },
+    "seq": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "同毫秒保序键（Agent 单调序号或文件字节偏移）。"
+    },
+    "ingest_time": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1000000000000,
+      "description": "进入平台时间：Kafka 为 13 位 unix 毫秒；缺失时 Routine Load 以 NOW(3) 补齐。"
+    },
+    "schema_version": {
+      "type": "string",
+      "const": "2.0",
+      "description": "app_log 契约版本号，现行唯一值 2.0。"
+    },
+    "log_domain": {
+      "type": "string",
+      "enum": [
+        "business",
+        "platform",
+        "generic"
+      ],
+      "description": "日志归属域：business（业务应用）/ platform（平台自身应用）/ generic（统一收集未细分日志）。"
+    },
+    "deploy_mode": {
+      "type": "string",
+      "enum": [
+        "k8s",
+        "docker",
+        "host",
+        "serverless",
+        "unknown"
+      ],
+      "description": "应用部署形态，与采集通道 source_type 正交。"
+    },
+    "source_type": {
+      "type": "string",
+      "enum": [
+        "container_stdout",
+        "file",
+        "systemd",
+        "syslog",
+        "tcp",
+        "http",
+        "otlp"
+      ],
+      "description": "采集通道类型。"
+    },
+    "log_source": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 255,
+      "description": "采集源标识（日志文件路径 / systemd unit / 统一收集配置 tag）。"
+    },
+    "env": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 32,
+      "description": "部署环境（推荐 prod/staging/test/dev），可由中心知识库富化。"
+    },
+    "cluster_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 255,
+      "description": "基础设施所在集群或资源池名。"
+    },
+    "namespace": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 255,
+      "description": "逻辑分组或 K8s namespace。"
+    },
+    "service_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 255,
+      "pattern": ".*\\S.*",
+      "not": {
+        "enum": [
+          "unknown",
+          "UNKNOWN",
+          "Unknown"
+        ]
+      },
+      "description": "逻辑服务/应用名；禁止空白或 unknown。"
+    },
+    "service_version": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64,
+      "description": "应用版本号或容器镜像 tag。"
+    },
+    "instance_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 255,
+      "description": "部署无关实例唯一标识（前后文追溯锚点）。"
+    },
+    "host_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 255,
+      "description": "宿主机或节点名称。"
+    },
+    "host_ip": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64,
+      "description": "宿主机或节点 IP。"
+    },
+    "severity": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "trace",
+        "debug",
+        "info",
+        "warn",
+        "error",
+        "fatal",
+        null
+      ],
+      "description": "归一化日志级别；解析层提取，无法识别则置 null。"
+    },
+    "trace_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 128,
+      "description": "W3C trace_id，缺失时可回落 request_id / correlation_id。"
+    },
+    "body": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "唯一正文（多行堆栈已拼接，单条上限 1 MiB）。"
+    },
+    "extra": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "propertyNames": {
+        "pattern": "^[^.]+$"
+      },
+      "description": "固定嵌套 JSON 口袋：k8s/docker/log/process/trace/business；禁止点号字面量键、禁止重复标量与正文。"
+    }
+  }
+}

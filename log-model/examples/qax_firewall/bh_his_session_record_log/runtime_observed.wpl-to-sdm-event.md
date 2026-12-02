@@ -20,7 +20,7 @@
 | `account` | `root` | `roles_obj.related[0].user.name` | `candidate` |
 | `historySession` | 回放 URL（含 WPL 吞入的 prod_name） | `roles_obj.carriers[0].session.url` | `candidate` |
 | `prod_id` | `a4a1a7d27403424eae9fda6c6747c625` | `extensions_obj.source_private.prod_id` | `source_private` |
-| `prod_version` | `V3.4.44.0` | `extensions_obj.source_private.prod_version` | `source_private` |
+| `prod_version` | `V203.0.113.245` | `extensions_obj.source_private.prod_version` | `source_private` |
 | `prod_ips` | WPL 数组调试串 | `extensions_obj.source_private.prod_ips` | `source_private` |
 
 ## 人工语义复核（KB47750）

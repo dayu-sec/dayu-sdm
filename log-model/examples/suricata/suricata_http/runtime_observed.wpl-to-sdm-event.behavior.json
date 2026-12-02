@@ -1,13 +1,13 @@
 {
   "sample": "runtime_observed.expected-sdm-event.behavior.json",
-  "mapping_id": "suricata.suricata_http.behavior.v1",
+  "mapping_id": "suricata.suricata_http.behavior.v2",
   "mapping_status": "m3_behavior_candidate",
   "contract": "07-sdm-event-behavior",
-  "wpl_fields": 17,
-  "mapped": 11,
-  "source_private": 6,
+  "wpl_fields": 18,
+  "mapped": 15,
+  "source_private": 3,
   "dropped": 0,
-  "note": "对标 sxf_probe.flow_web；信封 outcome 用 observed，纠正旧 network_http/success。",
+  "note": "来源无关探针事实标准目标；保留原来源子类型。新增标准字段来自本夹具 raw JSON 或原映射，不代表 warp-rule 已实现或部署。事务关联只允许 tenant + observer ref + session + transaction 四项俱全；不使用五元组/采集器补造。",
   "rows": [
     {
       "wpl": "timestamp",
@@ -171,28 +171,29 @@
       "wpl": "http.protocol",
       "wpl_value": "HTTP/1.1",
       "sdm_path": [
-        "extensions",
-        "source_private",
-        "http_protocol"
+        "facets",
+        "http",
+        "version"
       ],
-      "expected_path": "extensions.source_private.http_protocol",
+      "expected_path": "facets.http.version",
       "expected_value": "HTTP/1.1",
-      "status": "source_private",
-      "note": "",
+      "status": "mapped",
+      "note": "标准目标映射；来源字段沿用原 WPL 名或 raw JSON path，不表示外仓规则已部署。",
       "evidence": "ops_eve_20260906"
     },
     {
       "wpl": "http.http_content_type",
       "wpl_value": "application/json",
       "sdm_path": [
-        "extensions",
-        "source_private",
-        "http_content_type"
+        "facets",
+        "http",
+        "response",
+        "content_type"
       ],
-      "expected_path": "extensions.source_private.http_content_type",
+      "expected_path": "facets.http.response.content_type",
       "expected_value": "application/json",
-      "status": "source_private",
-      "note": "未登记 mime facet 叶子",
+      "status": "mapped",
+      "note": "标准目标映射；来源字段沿用原 WPL 名或 raw JSON path，不表示外仓规则已部署。",
       "evidence": "ops_eve_20260906"
     },
     {
@@ -213,14 +214,14 @@
       "wpl": "flow_id",
       "wpl_value": 338363756588625,
       "sdm_path": [
-        "extensions",
-        "source_private",
-        "flow_id"
+        "facets",
+        "network",
+        "session_id"
       ],
-      "expected_path": "extensions.source_private.flow_id",
-      "expected_value": 338363756588625,
-      "status": "source_private",
-      "note": "与同流 alert 可人工对照，不作关联键",
+      "expected_path": "facets.network.session_id",
+      "expected_value": "338363756588625",
+      "status": "mapped",
+      "note": "标准目标映射；来源字段沿用原 WPL 名或 raw JSON path，不表示外仓规则已部署。",
       "evidence": "ops_eve_20260906"
     },
     {
@@ -250,6 +251,20 @@
       "status": "source_private",
       "note": "",
       "evidence": "ops_eve_20260906"
+    },
+    {
+      "wpl": "tx_id",
+      "wpl_value": 0,
+      "sdm_path": [
+        "facets",
+        "http",
+        "transaction_id"
+      ],
+      "expected_path": "facets.http.transaction_id",
+      "expected_value": "0",
+      "status": "mapped",
+      "note": "raw JSON path；来源事务编号按十进制字符串保留，0 不视为空。不是 DNS wire id。",
+      "evidence": "runtime_observed.raw-log.json"
     }
   ],
   "writer_rules": [
@@ -291,7 +306,7 @@
     {
       "source": "constant",
       "target": "meta.mapping_id",
-      "value": "suricata.suricata_http.behavior.v1"
+      "value": "suricata.suricata_http.behavior.v2"
     },
     {
       "source": "constant.suricata_http",

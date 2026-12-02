@@ -1,0 +1,281 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cnb.cool/dy-sec/soloutions/dayu-sec/SDM2.0/log-record/contracts/infra-log.schema.json",
+  "title": "infra_log",
+  "description": "runtime_log.infra_log (v1.0) Kafka 写入契约。覆盖数据库、缓存、消息队列、网关、搜索引擎、存储、配置/注册中心等基础软件组件日志（含 Nginx 全量访问与错误日志；不含宿主机常规 OS 噪音与安全行为检测事件）。occur_time/ingest_time 为 unix 毫秒正整数；表内为 DATETIME(3) UTC。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tenant_id",
+    "occur_time",
+    "raw_id",
+    "schema_version",
+    "component_category",
+    "component_type",
+    "deploy_mode",
+    "source_type",
+    "log_kind"
+  ],
+  "properties": {
+    "tenant_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": ".*\\S.*",
+      "description": "租户 ID；平台自身固定 dayu-sec，禁止空串或纯空白。"
+    },
+    "occur_time": {
+      "type": "integer",
+      "minimum": 1000000000000,
+      "description": "日志发生时间：Kafka 为 13 位 unix 毫秒正整数（>= 1000000000000）；表内 DATETIME(3) UTC。"
+    },
+    "raw_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": ".*\\S.*",
+      "description": "追踪 ID（非去重键；一源双出到 sdm_event_behavior 时可用于关联回查）。"
+    },
+    "ingest_time": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1000000000000,
+      "description": "进入平台时间：Kafka 为 13 位 unix 毫秒；缺失时 Routine Load 以 NOW(3) 补齐。"
+    },
+    "schema_version": {
+      "type": "string",
+      "const": "1.0",
+      "description": "infra_log 契约版本号，现行唯一值 1.0。"
+    },
+    "component_category": {
+      "type": "string",
+      "enum": [
+        "database",
+        "cache",
+        "mq",
+        "gateway",
+        "search",
+        "storage",
+        "registry",
+        "other"
+      ],
+      "description": "基础组件大类。"
+    },
+    "component_type": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9][a-z0-9_-]*$",
+      "description": "具体组件标准小写名，如 mysql/postgresql/doris/redis/kafka/nginx/apisix/elasticsearch。"
+    },
+    "component_role": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 32,
+      "description": "组件内部角色：fe/be/primary/replica/master/data/broker/controller/sentinel/gateway/operator 等。"
+    },
+    "deploy_mode": {
+      "type": "string",
+      "enum": [
+        "k8s",
+        "docker",
+        "host",
+        "cloud_managed",
+        "unknown"
+      ],
+      "description": "部署形态；cloud_managed 用于云 RDS/云 Redis/云 CKafka 等托管实例。"
+    },
+    "source_type": {
+      "type": "string",
+      "enum": [
+        "container_stdout",
+        "file",
+        "cloud_api",
+        "syslog",
+        "tcp",
+        "otlp"
+      ],
+      "description": "采集通道类型。"
+    },
+    "env": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 32,
+      "description": "部署环境（推荐 prod/staging/test/dev），与 app_log 同口径。"
+    },
+    "cluster_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 255,
+      "description": "基础设施所在集群或资源池名，与 app_log 同口径。"
+    },
+    "namespace": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 255,
+      "description": "逻辑命名空间或 K8s namespace。"
+    },
+    "service_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 255,
+      "pattern": ".*\\S.*",
+      "not": {
+        "enum": [
+          "unknown",
+          "UNKNOWN",
+          "Unknown"
+        ]
+      },
+      "description": "组件对外逻辑服务/站点/集群名（如 home-page、pg-ha-cluster、doris-prod），禁止空白或 unknown。"
+    },
+    "instance_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 255,
+      "description": "组件实例唯一标识（如 pg-ha-cluster-0、192.0.2.15:3306、云 RDS 实例 ID）。"
+    },
+    "host_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 255,
+      "description": "宿主机或节点名称（云托管实例可空）。"
+    },
+    "host_ip": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64,
+      "description": "宿主机或实例接入 IP。"
+    },
+    "log_kind": {
+      "type": "string",
+      "enum": [
+        "server_error",
+        "query_error",
+        "access",
+        "slow",
+        "runtime",
+        "ddl",
+        "audit",
+        "other"
+      ],
+      "description": "日志性质：server_error（组件自身故障）/ query_error（查询或操作失败）/ access（网关访问）/ slow（慢操作）/ runtime（运行状态与告警）/ ddl / audit / other。"
+    },
+    "severity": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "trace",
+        "debug",
+        "info",
+        "warn",
+        "error",
+        "fatal",
+        null
+      ],
+      "description": "归一化日志级别，与 app_log 同口径。"
+    },
+    "error_type": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64,
+      "description": "跨组件归一化异常类型（如 deadlock/oom/conn_exhausted/auth_failed/constraint_violation/syntax_error/timeout/repl_lag/isr_shrink/disk_full/upstream_error/rate_limited）。"
+    },
+    "status_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64,
+      "description": "原始错误码 / SQLSTATE / HTTP 状态码（如 23505、1062、200、404、502）。"
+    },
+    "operation": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64,
+      "description": "操作或命令类型（如 SELECT/CREATE TABLE/KEYS/PRODUCE/GET/POST）。"
+    },
+    "target_resource": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 255,
+      "description": "目标对象（DB=库/表、MQ=Topic、网关=已去 query 路由 Path、Cache=Key 前缀、ES=Index）。"
+    },
+    "duration_ms": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "操作或请求耗时（毫秒）。"
+    },
+    "client_ip": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64,
+      "description": "调用方 IP（DB 客户端 IP / 网关对端 IP / Redis 客户端 IP）。"
+    },
+    "actor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 128,
+      "description": "调用身份（DB 账号 / MQ Consumer Group / Redis ACL 用户）。"
+    },
+    "trace_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 128,
+      "description": "链路追踪 ID，用于跨表联查 app_log。"
+    },
+    "body": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "原始日志正文 / 慢 SQL 片段 / 报错详情（单条上限 1 MiB）。"
+    },
+    "extra": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "propertyNames": {
+        "pattern": "^[^.]+$"
+      },
+      "description": "固定嵌套 JSON 口袋：db/mq/cache/http/runtime；禁止点号字面量键、禁止重复标量与正文。"
+    }
+  }
+}

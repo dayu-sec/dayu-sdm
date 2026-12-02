@@ -1,0 +1,74 @@
+{
+  "meta": {
+    "schema_version": "2.0",
+    "tenant_id": "example-tenant",
+    "event_id": "evt-example-http-response-body",
+    "occur_time": "2026-10-01T00:00:00Z",
+    "mapping_id": "probe-observation.http-response-body.behavior.v1",
+    "data_source": {
+      "vendor": "oisf",
+      "product": "suricata",
+      "category": "network",
+      "instance_id": "example-ingest-01"
+    },
+    "source_record": {
+      "log_id": "log-example-http-response-body",
+      "record_kind": "activity",
+      "log_type": "suricata_http_body",
+      "log_name": "suricata_http_body"
+    }
+  },
+  "event_kind": "behavior",
+  "behavior": {
+    "layer": "network",
+    "type": "flow",
+    "operation": "http_response",
+    "outcome": "observed"
+  },
+  "subject": {
+    "ref_id": "endpoint::192.0.2.20",
+    "entity_type": "endpoint",
+    "endpoint": {
+      "ip": "192.0.2.20",
+      "port": 53000
+    }
+  },
+  "object": {
+    "ref_id": "endpoint::198.51.100.20",
+    "entity_type": "endpoint",
+    "endpoint": {
+      "ip": "198.51.100.20",
+      "port": 80
+    }
+  },
+  "carriers": [],
+  "facets": {
+    "network": {
+      "protocol": "tcp"
+    },
+    "http": {
+      "transaction_id": "0",
+      "response": {
+        "body": "ok\n",
+        "body_encoding": "utf-8",
+        "body_length": 3,
+        "body_truncated": false
+      }
+    }
+  },
+  "observation": {
+    "observation_id": "obs-example-http-response-body",
+    "observer": {
+      "ref_id": "device::192.0.2.10",
+      "entity_type": "device",
+      "device": {
+        "vendor": "oisf",
+        "ip": "192.0.2.10"
+      }
+    },
+    "action": "record",
+    "evidence_refs": [
+      "source_record:log-example-http-response-body"
+    ]
+  }
+}

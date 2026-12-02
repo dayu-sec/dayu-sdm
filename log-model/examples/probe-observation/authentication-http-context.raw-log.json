@@ -1,0 +1,27 @@
+{
+  "timestamp": "2026-10-01T00:00:00Z",
+  "principal": {
+    "name": "example-user"
+  },
+  "auth": {
+    "method": "password"
+  },
+  "http": {
+    "method": "POST",
+    "target_path": "/login",
+    "headers": [
+      {
+        "name": "X-Example",
+        "value": "first"
+      },
+      {
+        "name": "X-Example",
+        "value": "second"
+      }
+    ],
+    "body": "example",
+    "body_encoding": "utf-8",
+    "original_body_bytes": 7,
+    "body_truncated": false
+  }
+}

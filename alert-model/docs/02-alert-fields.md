@@ -23,6 +23,7 @@
 | 分数 | `detection_risk_score` | `INT` | 可选 | 规则风险分 0–100，出厂后不变 |
 | 状态 | `workflow_status` | `VARCHAR(64)` | 必填 | 默认 NEW |
 | 状态 | `verdict` | `VARCHAR(64)` | 必填 | 默认 UNKNOWN；仅策略或人更新 |
+| 状态 | `block_status` | `VARCHAR(32)` | 必填 | 阻断结果 `BLOCKED` / `NOT_BLOCKED` / `UNKNOWN`；写入服务按 §3.5 派生，无证据落 `UNKNOWN` |
 | 状态 | `closed_time` | `DATETIME(3)` | 可选 | DATETIME(3) UTC；进入 CLOSED/SUPPRESSED 时写入；REOPEN 清空；未关单为 NULL |
 | 时间 | `created_time` | `DATETIME(3)` | 必填 | DATETIME(3) UTC；首次生成；更新必须复用 |
 | 时间 | `updated_time` | `DATETIME(3)` | 必填 | DATETIME(3) UTC；任意变更刷新 |
@@ -60,7 +61,7 @@
 
 `alert_id` 由 `tenant_id + dedup_key` 派生后再写，不要先随机生成再配 `dedup_key`。
 
-检测类另填 `rule_id`、`rule_version`、`detection_engine`。`primary_entity_*` 四列**不由规则填写**，由告警写入服务按 §3 从触发事件统一派生。命中事件写入证据表，至少一条 `TRIGGER`。
+检测类另填 `rule_id`、`rule_version`、`detection_engine`。`primary_entity_*` 四列**不由规则填写**，由告警写入服务按 §3 从触发事件统一派生。命中事件写入证据表，至少一条 `TRIGGER`。`block_status` 同样不由规则填写，由写入服务按 §3.5 从证据派生，缺证据写 `UNKNOWN`。
 
 **实体与枚举投影规范（2026-08-31 修订：primary_entity 改为服务统一派生）**：
 
@@ -135,3 +136,24 @@ hint_rank: assertion=0, object=1, subject=2, 未声明=9
 - 一致性：被选实体必须在 `sdm_alert_entity` 存在 `is_primary=true` 行，主表四列与该行完全一致（[03](03-evidence-and-entity.md)）。
 - **兜底**：无合格候选 → 四列全 NULL。NULL 是合法兜底而不是失败；禁止为凑数编造实体、把 `product` 当实体、或借攻击者实体值顶替受害维度（`dedup_key` 同理，见 [01](01-main-contract.md)）。
 - 参考实现：`alert-model/scripts/project_primary_entity.py`。写入服务照此实现；`dedup_key` 的 victim 实体值直接复用本算法在受害/受影响候选中的首选值。
+
+### 3.5 阻断结果派生
+
+`sdm_alert.block_status` 由写入服务从证据统一派生，规则与接入映射都不填写，取值见 [05](05-enums.md)。
+
+先逐次判定，再汇总到告警：
+
+- 单次尝试：只有来源**明示**处置结论（如「已拦截」「未拦截」「放行」）才算证据；`behavior.outcome=denied` 还须 `observation.assertion` 明示处置动作。协议层拒绝（HTTP 403、连接被拒）、检测标题里的「阻断」字样、`attack_result=attempted` 均不构成证据。同一次尝试内证据互相矛盾时，该次记为未知，不参与整体判定。
+- `BLOCKED`：告警覆盖的**全部**尝试都已判定为阻断，且已知尝试数大于 0。
+- `NOT_BLOCKED`：**至少一次**尝试已明确判定为未阻断。其余尝试未知不影响此结论——攻击当时是否已被拦下是另一回事。
+- `UNKNOWN`：其余情况，包括零证据、覆盖不全（存在未知尝试但无任何已确认未阻断）、以及**历史告警**。无证据时禁止默认成 `NOT_BLOCKED`。
+
+阻断结果不表达攻击是否得手，也不随研判结论变化：`verdict` 改判、入案、关单都不回写 `block_status`。
+
+写入与回填：
+
+- 列是 `NOT NULL DEFAULT 'UNKNOWN'`，默认值只兜底旧消息的首次入库；写入服务每次都要显式带值。
+- 同一告警的后续更新（`event_count` 递增、`last_seen` 刷新、analysis 快照）必须带上**当前值**；漏写会按默认值回落成 `UNKNOWN`，不是保持原值。
+- 收到新证据时重算并覆盖，`updated_time` 同步刷新；历史行不批量重算，保持 `UNKNOWN`。
+
+来源把阻断结论写在私有字段时，接入层先投影成证据行再派生，不要直接读 `extensions` 原文判定。

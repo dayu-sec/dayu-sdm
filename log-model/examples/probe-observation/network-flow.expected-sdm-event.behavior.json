@@ -1,0 +1,66 @@
+{
+  "meta": {
+    "schema_version": "2.0",
+    "tenant_id": "example-tenant",
+    "event_id": "evt-example-network-flow",
+    "occur_time": "2026-10-01T00:00:00Z",
+    "mapping_id": "probe-observation.network-flow.behavior.v1",
+    "data_source": {
+      "vendor": "example",
+      "product": "reference-probe",
+      "category": "network",
+      "instance_id": "example-ingest-01"
+    },
+    "source_record": {
+      "log_id": "log-example-network-flow",
+      "record_kind": "activity",
+      "log_type": "reference_network_flow",
+      "log_name": "reference_network_flow"
+    }
+  },
+  "event_kind": "behavior",
+  "behavior": {
+    "layer": "network",
+    "type": "flow",
+    "operation": "transfer",
+    "outcome": "observed"
+  },
+  "subject": {
+    "ref_id": "endpoint::192.0.2.20",
+    "entity_type": "endpoint",
+    "endpoint": {
+      "ip": "192.0.2.20",
+      "port": 53000
+    }
+  },
+  "object": {
+    "ref_id": "endpoint::198.51.100.20",
+    "entity_type": "endpoint",
+    "endpoint": {
+      "ip": "198.51.100.20",
+      "port": 80
+    }
+  },
+  "carriers": [],
+  "facets": {
+    "network": {
+      "protocol": "tcp",
+      "session_id": "44"
+    }
+  },
+  "observation": {
+    "observation_id": "obs-example-network-flow",
+    "observer": {
+      "ref_id": "device::192.0.2.11",
+      "entity_type": "device",
+      "device": {
+        "vendor": "example",
+        "ip": "192.0.2.11"
+      }
+    },
+    "action": "record",
+    "evidence_refs": [
+      "source_record:log-example-network-flow"
+    ]
+  }
+}

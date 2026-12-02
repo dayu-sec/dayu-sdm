@@ -1,0 +1,2101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sdm2.local/schemas/sdm-event-behavior.v2.02.schema.json",
+  "title": "SDM 行为信封 2.02（HTTP 正文对象化与网络封装）",
+  "description": "2.02 候选契约：请求/响应共享正文对象，网络封装为标准事实。保留 07/2.0；未完成消费者、metadata、映射和发布评审前不得切流。非协议部分继承 2.0；结构约束与跨字段语义校验均须通过。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "meta",
+    "event_kind",
+    "behavior",
+    "carriers"
+  ],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "tenant_id",
+        "event_id",
+        "occur_time",
+        "mapping_id"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "2.02",
+          "description": "逻辑契约版本字符串 2.02；不等同于 2.0 或 2.1"
+        },
+        "tenant_id": {
+          "type": "string",
+          "description": "租户标识"
+        },
+        "event_id": {
+          "type": "string",
+          "description": "行为事件唯一标识"
+        },
+        "occur_time": {
+          "type": "string",
+          "format": "date-time",
+          "description": "行为事实发生时间"
+        },
+        "ingest_time": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "平台接收时间"
+        },
+        "parse_time": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "解析完成时间"
+        },
+        "mapping_id": {
+          "type": "string",
+          "description": "不可变映射身份；语义变化必须创建新值"
+        },
+        "data_source": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "vendor": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "来源厂商"
+            },
+            "product": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "来源产品"
+            },
+            "category": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "auth",
+                "network",
+                "audit",
+                "system",
+                "alert",
+                "other",
+                null
+              ],
+              "description": "来源分类：按日志内容性质，auth/network/audit/system/alert/other"
+            },
+            "instance_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "接入实例标识；仅采集器/连接器/Kafka source/接入节点，不表示观察者"
+            }
+          }
+        },
+        "source_record": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "log_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "来源日志编号"
+            },
+            "record_kind": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "activity",
+                "finding",
+                "inventory",
+                "state",
+                "remediation",
+                null
+              ],
+              "description": "来源记录分类或兼容路由值；不改变 event_kind=behavior"
+            },
+            "log_type": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "来源日志子类型；可保留产品命名空间，不是跨产品事实分类；消费者按 behavior、标准实体/facets 与来源 assertion 各自实际事实独立准入，不从类型名推导能力"
+            },
+            "log_level": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "原始日志等级；不等同于观察断言严重度"
+            },
+            "log_name": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "来源日志名称"
+            },
+            "raw_ref": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "原始日志回查引用"
+            }
+          }
+        }
+      }
+    },
+    "event_kind": {
+      "const": "behavior",
+      "description": "当前唯一实现值；观察依附于行为，state 后续单独定义"
+    },
+    "behavior": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "layer"
+      ],
+      "properties": {
+        "layer": {
+          "enum": [
+            "network",
+            "system",
+            "application"
+          ],
+          "description": "行为观测层次"
+        },
+        "type": {
+          "enum": [
+            "appear",
+            "read",
+            "change",
+            "disappear",
+            "flow"
+          ],
+          "description": "五类闭集行为类型：表达「发生了什么性质的行为」，新动作归入闭集、不扩模型"
+        },
+        "operation": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "具体动作，如 login、query、write、connect；开放动作名"
+        },
+        "outcome": {
+          "enum": [
+            "allowed",
+            "denied",
+            "success",
+            "failed",
+            "observed",
+            "unknown",
+            null
+          ],
+          "description": "allowed/denied=处置结果（须有 assertion.conclusion 支撑）；success/failed=执行结果（须有动作本身的成败证据，如退出码/执行确认；协议层状态不构成）；observed=事实记录；unknown=来源无结果"
+        },
+        "message": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "行为事实描述消息"
+        }
+      }
+    },
+    "subject": {
+      "$ref": "#/$defs/entity_ref"
+    },
+    "object": {
+      "$ref": "#/$defs/entity_ref"
+    },
+    "carriers": {
+      "type": "array",
+      "description": "承载或执行行为的实体，可为空数组",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ref_id",
+          "entity_type",
+          "carrier_role"
+        ],
+        "properties": {
+          "ref_id": {
+            "type": "string",
+            "description": "载体引用"
+          },
+          "entity_type": {
+            "$ref": "#/$defs/entity_type"
+          },
+          "carrier_role": {
+            "type": "string",
+            "description": "载体关系，如 parent_process、script_engine"
+          },
+          "account": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true,
+            "description": "认证账号载体；对齐已登记 account.carrier=true 与字段目录 2.6"
+          },
+          "host": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true,
+            "description": "entity_type=host 时的属性对象；内部字段由对象注册表治理（M2）"
+          },
+          "process": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true,
+            "description": "entity_type=process 时的属性对象；内部字段由对象注册表治理（M2）"
+          },
+          "file": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true,
+            "description": "entity_type=file 时的属性对象；内部字段由对象注册表治理（M2）"
+          },
+          "script": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true,
+            "description": "entity_type=script 时的属性对象；内部字段由对象注册表治理（M2）"
+          },
+          "application": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true,
+            "description": "entity_type=application 时的属性对象；内部字段由对象注册表治理（M2）"
+          },
+          "service": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true,
+            "description": "entity_type=service 时的属性对象；内部字段由对象注册表治理（M2）"
+          },
+          "resource": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true,
+            "description": "entity_type=resource 时的属性对象；内部字段由对象注册表治理（M2）"
+          },
+          "container": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true,
+            "description": "entity_type=container 时的属性对象；内部字段由对象注册表治理（M2）"
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "entity_type": {
+                  "const": "account"
+                }
+              },
+              "required": [
+                "entity_type"
+              ]
+            },
+            "then": {
+              "required": [
+                "account"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "entity_type": {
+                  "const": "host"
+                }
+              },
+              "required": [
+                "entity_type"
+              ]
+            },
+            "then": {
+              "required": [
+                "host"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "entity_type": {
+                  "const": "process"
+                }
+              },
+              "required": [
+                "entity_type"
+              ]
+            },
+            "then": {
+              "required": [
+                "process"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "entity_type": {
+                  "const": "file"
+                }
+              },
+              "required": [
+                "entity_type"
+              ]
+            },
+            "then": {
+              "required": [
+                "file"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "entity_type": {
+                  "const": "script"
+                }
+              },
+              "required": [
+                "entity_type"
+              ]
+            },
+            "then": {
+              "required": [
+                "script"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "entity_type": {
+                  "const": "application"
+                }
+              },
+              "required": [
+                "entity_type"
+              ]
+            },
+            "then": {
+              "required": [
+                "application"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "entity_type": {
+                  "const": "service"
+                }
+              },
+              "required": [
+                "entity_type"
+              ]
+            },
+            "then": {
+              "required": [
+                "service"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "entity_type": {
+                  "const": "resource"
+                }
+              },
+              "required": [
+                "entity_type"
+              ]
+            },
+            "then": {
+              "required": [
+                "resource"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "entity_type": {
+                  "const": "container"
+                }
+              },
+              "required": [
+                "entity_type"
+              ]
+            },
+            "then": {
+              "required": [
+                "container"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "facets": {
+      "type": "object",
+      "description": "2.02 候选契约；不覆盖 2.0。请求、响应共享消息与正文模型；网络封装独立于 HTTP、内层主体和客体。非 HTTP 域的既有字段语义不变。",
+      "additionalProperties": false,
+      "properties": {
+        "network": {
+          "$ref": "#/$defs/network_with_encapsulation"
+        },
+        "process": {
+          "$ref": "#/$defs/process_facet"
+        },
+        "file": {
+          "$ref": "#/$defs/file_facet"
+        },
+        "authorization": {
+          "$ref": "#/$defs/facet_object"
+        },
+        "peripheral": {
+          "$ref": "#/$defs/facet_object"
+        },
+        "authentication": {
+          "$ref": "#/$defs/authentication_facet"
+        },
+        "dns": {
+          "$ref": "#/$defs/facet_object"
+        },
+        "http": {
+          "$ref": "#/$defs/http_transaction"
+        },
+        "database": {
+          "$ref": "#/$defs/facet_object"
+        },
+        "email": {
+          "$ref": "#/$defs/facet_object"
+        },
+        "application": {
+          "$ref": "#/$defs/facet_object"
+        },
+        "container": {
+          "$ref": "#/$defs/facet_object"
+        },
+        "tls": {
+          "$ref": "#/$defs/facet_object"
+        },
+        "registry": {
+          "$ref": "#/$defs/facet_object"
+        },
+        "cloud": {
+          "$ref": "#/$defs/facet_object"
+        },
+        "ics": {
+          "$ref": "#/$defs/facet_object"
+        }
+      }
+    },
+    "observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "observation_id",
+        "observer",
+        "action",
+        "evidence_refs"
+      ],
+      "properties": {
+        "observation_id": {
+          "type": "string",
+          "description": "观察记录 ID"
+        },
+        "observer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ref_id",
+            "entity_type"
+          ],
+          "properties": {
+            "ref_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "观察者引用；身份未知时为 null"
+            },
+            "entity_type": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/entity_type"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "观察者实体类型；身份未知时为 null"
+            },
+            "host": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": true,
+              "description": "entity_type=host 时的属性对象；内部字段由对象注册表治理（M2）"
+            },
+            "endpoint": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": true,
+              "description": "entity_type=endpoint 时的属性对象；内部字段由对象注册表治理（M2）"
+            },
+            "process": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": true,
+              "description": "entity_type=process 时的属性对象；内部字段由对象注册表治理（M2）"
+            },
+            "user": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": true,
+              "description": "entity_type=user 时的属性对象；内部字段由对象注册表治理（M2）"
+            },
+            "account": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": true,
+              "description": "entity_type=account 时的属性对象；内部字段由对象注册表治理（M2）"
+            },
+            "device": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": true,
+              "description": "entity_type=device 时的属性对象；内部字段由对象注册表治理（M2）"
+            },
+            "application": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": true,
+              "description": "entity_type=application 时的属性对象；内部字段由对象注册表治理（M2）"
+            },
+            "service": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": true,
+              "description": "entity_type=service 时的属性对象；内部字段由对象注册表治理（M2）"
+            },
+            "resource": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": true,
+              "description": "entity_type=resource 时的属性对象；内部字段由对象注册表治理（M2）"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "entity_type": {
+                    "const": "host"
+                  }
+                },
+                "required": [
+                  "entity_type"
+                ]
+              },
+              "then": {
+                "required": [
+                  "host"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "entity_type": {
+                    "const": "endpoint"
+                  }
+                },
+                "required": [
+                  "entity_type"
+                ]
+              },
+              "then": {
+                "required": [
+                  "endpoint"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "entity_type": {
+                    "const": "process"
+                  }
+                },
+                "required": [
+                  "entity_type"
+                ]
+              },
+              "then": {
+                "required": [
+                  "process"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "entity_type": {
+                    "const": "user"
+                  }
+                },
+                "required": [
+                  "entity_type"
+                ]
+              },
+              "then": {
+                "required": [
+                  "user"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "entity_type": {
+                    "const": "account"
+                  }
+                },
+                "required": [
+                  "entity_type"
+                ]
+              },
+              "then": {
+                "required": [
+                  "account"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "entity_type": {
+                    "const": "device"
+                  }
+                },
+                "required": [
+                  "entity_type"
+                ]
+              },
+              "then": {
+                "required": [
+                  "device"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "entity_type": {
+                    "const": "application"
+                  }
+                },
+                "required": [
+                  "entity_type"
+                ]
+              },
+              "then": {
+                "required": [
+                  "application"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "entity_type": {
+                    "const": "service"
+                  }
+                },
+                "required": [
+                  "entity_type"
+                ]
+              },
+              "then": {
+                "required": [
+                  "service"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "entity_type": {
+                    "const": "resource"
+                  }
+                },
+                "required": [
+                  "entity_type"
+                ]
+              },
+              "then": {
+                "required": [
+                  "resource"
+                ]
+              }
+            }
+          ],
+          "description": "观察者实体；地址统一放对应对象的 ip（如 device.ip、host.ip），禁止 device_ip/observer_ip 同义字段"
+        },
+        "action": {
+          "enum": [
+            "record",
+            "detect",
+            "assess"
+          ],
+          "description": "观察动作"
+        },
+        "assertion": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "观察者判断；action 为 detect/assess 时必须有；不覆盖事实层",
+          "properties": {
+            "attack_direction": {
+              "type": "string",
+              "enum": [
+                "L2L",
+                "L2W",
+                "W2L",
+                "W2W",
+                "unknown"
+              ],
+              "description": "来源断言的攻击者到受害者方向，相对租户网络边界；不等同于通信源到目标方向。无来源依据时省略"
+            }
+          },
+          "additionalProperties": true
+        },
+        "evidence_refs": {
+          "type": "array",
+          "minItems": 1,
+          "description": "指向事实事件、原始日志或证据对象的引用。格式 ^(source_record|event|evidence):[A-Za-z0-9._:+/-]+$（G1 Q8-b）",
+          "items": {
+            "type": "string",
+            "pattern": "^(source_record|event|evidence):[A-Za-z0-9._:+/-]+$"
+          }
+        }
+      }
+    },
+    "extensions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source_private": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "来源私有字段；不含诊断信息"
+        },
+        "profiles": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "画像或平台上下文"
+        },
+        "enrichments": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "富化结果"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "entity_type": {
+      "enum": [
+        "user",
+        "account",
+        "host",
+        "endpoint",
+        "process",
+        "file",
+        "service",
+        "domain",
+        "url",
+        "device",
+        "resource",
+        "application",
+        "cloud",
+        "container",
+        "certificate",
+        "script"
+      ],
+      "description": "16 值权威枚举；geo 不是独立类型"
+    },
+    "facet_object": {
+      "type": "object",
+      "description": "领域 facet；内部字段由字段目录典型路径与注册表治理",
+      "additionalProperties": true
+    },
+    "file_facet": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "文件操作上下文；文件身份/权限/属主在 typed file；其他既有叶子仍按目录治理",
+      "properties": {
+        "accessed_time": {
+          "type": "string",
+          "format": "date-time",
+          "description": "本次记录观察到的文件最近访问时刻，带时区；不是本次操作发生时间、ctime 或采集时间"
+        }
+      }
+    },
+    "process_facet": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "进程行为上下文；既有开放叶子仍由目录治理，新增 syscall/terminal 为受约束可选字段",
+      "properties": {
+        "syscall": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "number",
+            "arch"
+          ],
+          "properties": {
+            "number": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295,
+              "description": "系统调用编号；必须配套来源 ABI 编码解释"
+            },
+            "arch": {
+              "type": "string",
+              "minLength": 1,
+              "description": "来源 ABI 编码，如 Linux AUDIT_ARCH 的 c000003e；不是主机 OS 位数"
+            },
+            "return_value": {
+              "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
+              "description": "系统调用有符号返回值；可能为 fd/字节数/负 errno，不是进程退出码"
+            }
+          }
+        },
+        "terminal": {
+          "type": "string",
+          "minLength": 1,
+          "description": "本次执行/会话的终端名称，如 pts/2；不是认证或网络 session_id；未知及无终端占位省略"
+        }
+      }
+    },
+    "authentication_facet": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "认证上下文；SSH 公钥指纹指认证用户的公钥，不是服务器 host key 或 X.509 证书",
+      "properties": {
+        "public_key": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "fingerprint"
+          ],
+          "properties": {
+            "algorithm": {
+              "type": "string",
+              "minLength": 1,
+              "description": "密钥算法，如 ED25519/RSA；与摘要算法分开"
+            },
+            "fingerprint": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "algorithm",
+                "value"
+              ],
+              "properties": {
+                "algorithm": {
+                  "type": "string",
+                  "enum": [
+                    "SHA256",
+                    "MD5"
+                  ],
+                  "description": "本阶段登记的 SSH 公钥摘要算法；未知算法暂留私有"
+                },
+                "value": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "去除 SHA256:/MD5: 前缀的指纹值；SHA256 为无 padding Base64，MD5 为小写冒号分隔十六进制"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "entity_ref": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "主体或客体；身份未采集/不适用时为 null，不得用空对象 {} 表示未知；对象形态下 ref_id 与 entity_type 必填",
+      "additionalProperties": false,
+      "properties": {
+        "ref_id": {
+          "type": "string",
+          "description": "事件内实体引用；实体非 null 时设置"
+        },
+        "entity_type": {
+          "$ref": "#/$defs/entity_type"
+        },
+        "user": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true,
+          "description": "entity_type=user 时的属性对象；内部字段由对象注册表治理（M2）"
+        },
+        "account": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true,
+          "description": "entity_type=account 时的属性对象；内部字段由对象注册表治理（M2）"
+        },
+        "host": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true,
+          "description": "entity_type=host 时的属性对象；内部字段由对象注册表治理（M2）"
+        },
+        "endpoint": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true,
+          "description": "entity_type=endpoint 时的属性对象；内部字段由对象注册表治理（M2）"
+        },
+        "process": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true,
+          "description": "entity_type=process 时的属性对象；内部字段由对象注册表治理（M2）"
+        },
+        "file": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true,
+          "description": "entity_type=file 时的属性对象；内部字段由对象注册表治理（M2）"
+        },
+        "service": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true,
+          "description": "entity_type=service 时的属性对象；内部字段由对象注册表治理（M2）"
+        },
+        "domain": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true,
+          "description": "entity_type=domain 时的属性对象；内部字段由对象注册表治理（M2）"
+        },
+        "url": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true,
+          "description": "entity_type=url 时的属性对象；内部字段由对象注册表治理（M2）"
+        },
+        "device": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true,
+          "description": "entity_type=device 时的属性对象；内部字段由对象注册表治理（M2）"
+        },
+        "resource": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true,
+          "description": "entity_type=resource 时的属性对象；内部字段由对象注册表治理（M2）"
+        },
+        "application": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true,
+          "description": "entity_type=application 时的属性对象；内部字段由对象注册表治理（M2）"
+        },
+        "cloud": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true,
+          "description": "entity_type=cloud 时的属性对象；内部字段由对象注册表治理（M2）"
+        },
+        "container": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true,
+          "description": "entity_type=container 时的属性对象；内部字段由对象注册表治理（M2）"
+        },
+        "certificate": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true,
+          "description": "entity_type=certificate 时的属性对象；内部字段由对象注册表治理（M2）"
+        },
+        "script": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true,
+          "description": "entity_type=script 时的属性对象；内部字段由对象注册表治理（M2）"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "entity_type": {
+                "const": "user"
+              }
+            },
+            "required": [
+              "entity_type"
+            ]
+          },
+          "then": {
+            "required": [
+              "user"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "entity_type": {
+                "const": "account"
+              }
+            },
+            "required": [
+              "entity_type"
+            ]
+          },
+          "then": {
+            "required": [
+              "account"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "entity_type": {
+                "const": "host"
+              }
+            },
+            "required": [
+              "entity_type"
+            ]
+          },
+          "then": {
+            "required": [
+              "host"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "entity_type": {
+                "const": "endpoint"
+              }
+            },
+            "required": [
+              "entity_type"
+            ]
+          },
+          "then": {
+            "required": [
+              "endpoint"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "entity_type": {
+                "const": "process"
+              }
+            },
+            "required": [
+              "entity_type"
+            ]
+          },
+          "then": {
+            "required": [
+              "process"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "entity_type": {
+                "const": "file"
+              }
+            },
+            "required": [
+              "entity_type"
+            ]
+          },
+          "then": {
+            "required": [
+              "file"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "entity_type": {
+                "const": "service"
+              }
+            },
+            "required": [
+              "entity_type"
+            ]
+          },
+          "then": {
+            "required": [
+              "service"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "entity_type": {
+                "const": "domain"
+              }
+            },
+            "required": [
+              "entity_type"
+            ]
+          },
+          "then": {
+            "required": [
+              "domain"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "entity_type": {
+                "const": "url"
+              }
+            },
+            "required": [
+              "entity_type"
+            ]
+          },
+          "then": {
+            "required": [
+              "url"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "entity_type": {
+                "const": "device"
+              }
+            },
+            "required": [
+              "entity_type"
+            ]
+          },
+          "then": {
+            "required": [
+              "device"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "entity_type": {
+                "const": "resource"
+              }
+            },
+            "required": [
+              "entity_type"
+            ]
+          },
+          "then": {
+            "required": [
+              "resource"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "entity_type": {
+                "const": "application"
+              }
+            },
+            "required": [
+              "entity_type"
+            ]
+          },
+          "then": {
+            "required": [
+              "application"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "entity_type": {
+                "const": "cloud"
+              }
+            },
+            "required": [
+              "entity_type"
+            ]
+          },
+          "then": {
+            "required": [
+              "cloud"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "entity_type": {
+                "const": "container"
+              }
+            },
+            "required": [
+              "entity_type"
+            ]
+          },
+          "then": {
+            "required": [
+              "container"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "entity_type": {
+                "const": "certificate"
+              }
+            },
+            "required": [
+              "entity_type"
+            ]
+          },
+          "then": {
+            "required": [
+              "certificate"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "entity_type": {
+                "const": "script"
+              }
+            },
+            "required": [
+              "entity_type"
+            ]
+          },
+          "then": {
+            "required": [
+              "script"
+            ]
+          }
+        }
+      ],
+      "required": [
+        "ref_id",
+        "entity_type"
+      ]
+    },
+    "http_headers": {
+      "title": "HTTP 首部",
+      "description": "原始非空字符串或有序 name/value 数组；保留重复头和顺序，不折叠为字典。",
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "value"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ],
+      "x-sdm-base": "JSON"
+    },
+    "http_body": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "title": "正文证据",
+      "description": "正文内容、编码与同口径采集元信息。元信息可独立存在，不据此授予正文检测资格。未知省略；真实零保留。",
+      "dependentRequired": {
+        "content": [
+          "encoding"
+        ],
+        "encoding": [
+          "content"
+        ]
+      },
+      "properties": {
+        "content": {
+          "type": "string",
+          "title": "正文内容",
+          "description": "已提取的本方向正文片段，非整包；按 encoding 解码后最多 32768 字节。",
+          "x-sdm-base": "Text"
+        },
+        "encoding": {
+          "type": "string",
+          "enum": [
+            "utf-8",
+            "base64"
+          ],
+          "title": "正文表示编码",
+          "description": "留存内容的表示编码，不是 HTTP Content-Encoding；不得按字符外观猜测。"
+        },
+        "representation": {
+          "type": "string",
+          "enum": [
+            "content_encoded",
+            "content_decoded",
+            "parser_output"
+          ],
+          "title": "正文表示阶段",
+          "description": "content_encoded：移除 transfer framing 后、Content-Encoding 解码前的实体；content_decoded：来源明确确认完成 Content-Encoding 解码的正文；parser_output：来源解析器交付的正文，可能解码、限流或异常透传，不保证完全解压。所有正文计数及完整性均相对此同一表示；缺失沿用 content_encoded，不根据 headers 或内容外观猜测。"
+        },
+        "original_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "title": "正文原始字节总长",
+          "description": "来源确认的同一 representation 阶段完整正文总字节数；不是 Content-Length 声明或当前观察量。",
+          "x-sdm-base": "Bigint"
+        },
+        "observed_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "title": "正文观察字节数",
+          "description": "来源实际观察到的本方向同一 representation 阶段的去重正文字节数；不保证覆盖完整正文。",
+          "x-sdm-base": "Bigint"
+        },
+        "captured_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "title": "正文采集字节数",
+          "description": "来源实际采集的本方向同一 representation 阶段的正文字节数；有 content 时必须等于按 encoding 解码后的长度，未留存内容时可独立报告。",
+          "x-sdm-base": "Bigint"
+        },
+        "completeness": {
+          "type": "string",
+          "enum": [
+            "complete",
+            "partial",
+            "unknown"
+          ],
+          "title": "正文采集完整性",
+          "description": "采集正文相对完整正文的覆盖程度；不等于是否留存或是否检测安全；local_truncated=false 不能证明 complete。"
+        },
+        "local_truncated": {
+          "type": "boolean",
+          "title": "正文采集端截断",
+          "description": "来源明确报告的本地采集截断；false 不证明上游无丢失。"
+        },
+        "flush_reason": {
+          "type": "string",
+          "title": "正文输出原因",
+          "pattern": "\\S",
+          "description": "来源报告的正文输出或刷出原因，不设跨产品枚举，不据此猜测完整性；未知或空值省略。"
+        }
+      }
+    },
+    "http_message": {
+      "type": "object",
+      "minProperties": 1,
+      "title": "HTTP 消息",
+      "description": "请求与响应共享的消息结构；方向由所在 request/response 槽位确定。",
+      "properties": {
+        "headers": {
+          "$ref": "#/$defs/http_headers"
+        },
+        "content_type": {
+          "type": "string",
+          "title": "内容类型",
+          "pattern": "\\S",
+          "description": "本方向来源明确报告的 Content-Type，不与反方向互填；未知或空值省略。"
+        },
+        "content_length": {
+          "type": "integer",
+          "minimum": 0,
+          "title": "声明正文长度",
+          "description": "本方向有效 Content-Length 声明值，不等于已验证原长、观察量或采集量；冲突或非法头仅保留原始首部。",
+          "x-sdm-base": "Bigint"
+        },
+        "body": {
+          "$ref": "#/$defs/http_body"
+        }
+      }
+    },
+    "http_request": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/http_message"
+        }
+      ],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "title": "HTTP 请求",
+      "properties": {
+        "method": {
+          "type": "string",
+          "title": "请求方法",
+          "pattern": "\\S",
+          "description": "来源报告的请求方法；未知或空值省略。"
+        },
+        "host": {
+          "type": "string",
+          "title": "请求主机",
+          "pattern": "\\S",
+          "description": "来源报告的请求主机；未知或空值省略。"
+        },
+        "path": {
+          "type": "string",
+          "title": "请求路径",
+          "description": "origin-form 路径或 OPTIONS 的 *；不含 query 或 fragment，保留编码。",
+          "minLength": 1
+        },
+        "query": {
+          "type": "string",
+          "title": "请求查询串",
+          "minLength": 1,
+          "description": "第一个 ? 后的原始查询串，不含前导 ?，不 decode 或重排；敏感数据；无值省略。"
+        },
+        "user_agent": {
+          "type": "string",
+          "title": "用户代理",
+          "pattern": "\\S",
+          "description": "来源报告的 User-Agent；未知或空值省略。"
+        },
+        "referer": {
+          "type": "string",
+          "title": "请求来源",
+          "pattern": "\\S",
+          "description": "来源报告的 Referer；未知或空值省略。"
+        },
+        "forwarded_for": {
+          "type": "array",
+          "minItems": 1,
+          "title": "转发地址链",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "ip"
+            ],
+            "properties": {
+              "ip": {
+                "$ref": "#/$defs/ip_address"
+              }
+            }
+          }
+        }
+      }
+    },
+    "http_response": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/http_message"
+        }
+      ],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "title": "HTTP 响应",
+      "properties": {
+        "status_code": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 599,
+          "title": "响应状态码",
+          "x-sdm-base": "Int"
+        }
+      }
+    },
+    "http_transaction": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "title": "HTTP 事务",
+      "description": "一次请求及其对应响应的标准上下文；允许仅请求或仅响应，不要求合并后才写入；不是 TCP 会话。",
+      "properties": {
+        "version": {
+          "type": "string",
+          "title": "HTTP 版本",
+          "description": "来源报告的 HTTP 版本；未知或空值省略。",
+          "minLength": 1
+        },
+        "transaction_id": {
+          "type": "string",
+          "title": "HTTP 事务标识",
+          "description": "租户、观察者、网络会话及生命周期作用域内的事务标识；HTTP/2 等不得只按五元组猜配。",
+          "minLength": 1
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 0,
+          "title": "HTTP 请求耗时",
+          "description": "沿用来源契约已确认单位的耗时；映射须声明单位，未知不猜。"
+        },
+        "request": {
+          "$ref": "#/$defs/http_request"
+        },
+        "response": {
+          "$ref": "#/$defs/http_response"
+        }
+      }
+    },
+    "ip_address": {
+      "type": "string",
+      "title": "IP 地址",
+      "anyOf": [
+        {
+          "format": "ipv4"
+        },
+        {
+          "format": "ipv6"
+        }
+      ]
+    },
+    "encapsulation_endpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "title": "封装端点",
+      "properties": {
+        "ip": {
+          "$ref": "#/$defs/ip_address"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535,
+          "title": "端口",
+          "x-sdm-base": "Int"
+        }
+      }
+    },
+    "encapsulation_layer": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "title": "网络封装层",
+      "description": "外层封装事实，不覆盖内层 subject/object；允许局部已知层，不凭端口推隧道类型。",
+      "properties": {
+        "depth": {
+          "type": "integer",
+          "minimum": 1,
+          "title": "封装深度",
+          "description": "最外层为 1，向内递增；已确认来源计数口径后才映射，不能把未知顺序当深度。",
+          "x-sdm-base": "Int"
+        },
+        "type": {
+          "type": "string",
+          "pattern": "\\S",
+          "title": "封装类型",
+          "description": "来源确认的 vxlan/gre/geneve 等类型；UDP 4789 不单独证明 VXLAN。"
+        },
+        "protocol": {
+          "type": "string",
+          "pattern": "\\S",
+          "title": "外层传输协议",
+          "description": "本层来源报告的传输协议，如 udp；不等于内层协议或封装类型。"
+        },
+        "source": {
+          "$ref": "#/$defs/encapsulation_endpoint",
+          "title": "外层源端点"
+        },
+        "destination": {
+          "$ref": "#/$defs/encapsulation_endpoint",
+          "title": "外层目的端点"
+        }
+      }
+    },
+    "network_with_encapsulation": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "encapsulation": {
+          "type": "array",
+          "minItems": 1,
+          "title": "网络封装层序列",
+          "description": "已知顺序时由外到内排列，未知顺序不靠数组位置猜深度；不把单个外层五元组混进内层实体。",
+          "items": {
+            "$ref": "#/$defs/encapsulation_layer"
+          }
+        },
+        "capture": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "title": "报文采集上下文",
+          "properties": {
+            "packet_source": {
+              "type": "string",
+              "pattern": "\\S",
+              "title": "报文来源",
+              "description": "来源原样报告的 wire/pcap 等采集路径；复合值不擅自拆分，不是隧道协议或观察者身份。"
+            }
+          }
+        }
+      }
+    }
+  },
+  "x-sdm-protocol-fields": [
+    {
+      "path": "facets.http",
+      "cname": "HTTP HTTP 事务",
+      "base": "JSON",
+      "description": "一次请求及其对应响应的标准上下文；允许仅请求或仅响应，不要求合并后才写入；不是 TCP 会话。"
+    },
+    {
+      "path": "facets.http.version",
+      "cname": "HTTP HTTP 版本",
+      "base": "String",
+      "description": "来源报告的 HTTP 版本；未知或空值省略。"
+    },
+    {
+      "path": "facets.http.transaction_id",
+      "cname": "HTTP HTTP 事务标识",
+      "base": "String",
+      "description": "租户、观察者、网络会话及生命周期作用域内的事务标识；HTTP/2 等不得只按五元组猜配。"
+    },
+    {
+      "path": "facets.http.duration",
+      "cname": "HTTP HTTP 请求耗时",
+      "base": "JSON",
+      "description": "沿用来源契约已确认单位的耗时；映射须声明单位，未知不猜。"
+    },
+    {
+      "path": "facets.http.request",
+      "cname": "HTTP 请求HTTP 请求",
+      "base": "JSON",
+      "description": "HTTP 请求"
+    },
+    {
+      "path": "facets.http.request.headers",
+      "cname": "HTTP 请求HTTP 首部",
+      "base": "JSON",
+      "description": "原始非空字符串或有序 name/value 数组；保留重复头和顺序，不折叠为字典。"
+    },
+    {
+      "path": "facets.http.request.content_type",
+      "cname": "HTTP 请求内容类型",
+      "base": "String",
+      "description": "本方向来源明确报告的 Content-Type，不与反方向互填；未知或空值省略。"
+    },
+    {
+      "path": "facets.http.request.content_length",
+      "cname": "HTTP 请求声明正文长度",
+      "base": "Bigint",
+      "description": "本方向有效 Content-Length 声明值，不等于已验证原长、观察量或采集量；冲突或非法头仅保留原始首部。"
+    },
+    {
+      "path": "facets.http.request.body",
+      "cname": "HTTP 请求正文证据",
+      "base": "JSON",
+      "description": "正文内容、编码与同口径采集元信息。元信息可独立存在，不据此授予正文检测资格。未知省略；真实零保留。"
+    },
+    {
+      "path": "facets.http.request.body.content",
+      "cname": "HTTP 请求正文内容",
+      "base": "Text",
+      "description": "已提取的本方向正文片段，非整包；按 encoding 解码后最多 32768 字节。"
+    },
+    {
+      "path": "facets.http.request.body.encoding",
+      "cname": "HTTP 请求正文表示编码",
+      "base": "String",
+      "description": "留存内容的表示编码，不是 HTTP Content-Encoding；不得按字符外观猜测。"
+    },
+    {
+      "path": "facets.http.request.body.representation",
+      "cname": "HTTP 请求正文表示阶段",
+      "base": "String",
+      "description": "content_encoded：移除 transfer framing 后、Content-Encoding 解码前的实体；content_decoded：来源明确确认完成 Content-Encoding 解码的正文；parser_output：来源解析器交付的正文，可能解码、限流或异常透传，不保证完全解压。所有正文计数及完整性均相对此同一表示；缺失沿用 content_encoded，不根据 headers 或内容外观猜测。"
+    },
+    {
+      "path": "facets.http.request.body.original_bytes",
+      "cname": "HTTP 请求正文原始字节总长",
+      "base": "Bigint",
+      "description": "来源确认的同一 representation 阶段完整正文总字节数；不是 Content-Length 声明或当前观察量。"
+    },
+    {
+      "path": "facets.http.request.body.observed_bytes",
+      "cname": "HTTP 请求正文观察字节数",
+      "base": "Bigint",
+      "description": "来源实际观察到的本方向同一 representation 阶段的去重正文字节数；不保证覆盖完整正文。"
+    },
+    {
+      "path": "facets.http.request.body.captured_bytes",
+      "cname": "HTTP 请求正文采集字节数",
+      "base": "Bigint",
+      "description": "来源实际采集的本方向同一 representation 阶段的正文字节数；有 content 时必须等于按 encoding 解码后的长度，未留存内容时可独立报告。"
+    },
+    {
+      "path": "facets.http.request.body.completeness",
+      "cname": "HTTP 请求正文采集完整性",
+      "base": "String",
+      "description": "采集正文相对完整正文的覆盖程度；不等于是否留存或是否检测安全；local_truncated=false 不能证明 complete。"
+    },
+    {
+      "path": "facets.http.request.body.local_truncated",
+      "cname": "HTTP 请求正文采集端截断",
+      "base": "Boolean",
+      "description": "来源明确报告的本地采集截断；false 不证明上游无丢失。"
+    },
+    {
+      "path": "facets.http.request.body.flush_reason",
+      "cname": "HTTP 请求正文输出原因",
+      "base": "String",
+      "description": "来源报告的正文输出或刷出原因，不设跨产品枚举，不据此猜测完整性；未知或空值省略。"
+    },
+    {
+      "path": "facets.http.request.method",
+      "cname": "HTTP 请求请求方法",
+      "base": "String",
+      "description": "来源报告的请求方法；未知或空值省略。"
+    },
+    {
+      "path": "facets.http.request.host",
+      "cname": "HTTP 请求请求主机",
+      "base": "String",
+      "description": "来源报告的请求主机；未知或空值省略。"
+    },
+    {
+      "path": "facets.http.request.path",
+      "cname": "HTTP 请求请求路径",
+      "base": "String",
+      "description": "origin-form 路径或 OPTIONS 的 *；不含 query 或 fragment，保留编码。"
+    },
+    {
+      "path": "facets.http.request.query",
+      "cname": "HTTP 请求请求查询串",
+      "base": "String",
+      "description": "第一个 ? 后的原始查询串，不含前导 ?，不 decode 或重排；敏感数据；无值省略。"
+    },
+    {
+      "path": "facets.http.request.user_agent",
+      "cname": "HTTP 请求用户代理",
+      "base": "String",
+      "description": "来源报告的 User-Agent；未知或空值省略。"
+    },
+    {
+      "path": "facets.http.request.referer",
+      "cname": "HTTP 请求请求来源",
+      "base": "String",
+      "description": "来源报告的 Referer；未知或空值省略。"
+    },
+    {
+      "path": "facets.http.request.forwarded_for",
+      "cname": "HTTP 请求转发地址链",
+      "base": "JSON",
+      "description": "转发地址链"
+    },
+    {
+      "path": "facets.http.request.forwarded_for[].ip",
+      "cname": "HTTP 请求IP 地址",
+      "base": "String",
+      "description": "IP 地址"
+    },
+    {
+      "path": "facets.http.response",
+      "cname": "HTTP 响应HTTP 响应",
+      "base": "JSON",
+      "description": "HTTP 响应"
+    },
+    {
+      "path": "facets.http.response.headers",
+      "cname": "HTTP 响应HTTP 首部",
+      "base": "JSON",
+      "description": "原始非空字符串或有序 name/value 数组；保留重复头和顺序，不折叠为字典。"
+    },
+    {
+      "path": "facets.http.response.content_type",
+      "cname": "HTTP 响应内容类型",
+      "base": "String",
+      "description": "本方向来源明确报告的 Content-Type，不与反方向互填；未知或空值省略。"
+    },
+    {
+      "path": "facets.http.response.content_length",
+      "cname": "HTTP 响应声明正文长度",
+      "base": "Bigint",
+      "description": "本方向有效 Content-Length 声明值，不等于已验证原长、观察量或采集量；冲突或非法头仅保留原始首部。"
+    },
+    {
+      "path": "facets.http.response.body",
+      "cname": "HTTP 响应正文证据",
+      "base": "JSON",
+      "description": "正文内容、编码与同口径采集元信息。元信息可独立存在，不据此授予正文检测资格。未知省略；真实零保留。"
+    },
+    {
+      "path": "facets.http.response.body.content",
+      "cname": "HTTP 响应正文内容",
+      "base": "Text",
+      "description": "已提取的本方向正文片段，非整包；按 encoding 解码后最多 32768 字节。"
+    },
+    {
+      "path": "facets.http.response.body.encoding",
+      "cname": "HTTP 响应正文表示编码",
+      "base": "String",
+      "description": "留存内容的表示编码，不是 HTTP Content-Encoding；不得按字符外观猜测。"
+    },
+    {
+      "path": "facets.http.response.body.representation",
+      "cname": "HTTP 响应正文表示阶段",
+      "base": "String",
+      "description": "content_encoded：移除 transfer framing 后、Content-Encoding 解码前的实体；content_decoded：来源明确确认完成 Content-Encoding 解码的正文；parser_output：来源解析器交付的正文，可能解码、限流或异常透传，不保证完全解压。所有正文计数及完整性均相对此同一表示；缺失沿用 content_encoded，不根据 headers 或内容外观猜测。"
+    },
+    {
+      "path": "facets.http.response.body.original_bytes",
+      "cname": "HTTP 响应正文原始字节总长",
+      "base": "Bigint",
+      "description": "来源确认的同一 representation 阶段完整正文总字节数；不是 Content-Length 声明或当前观察量。"
+    },
+    {
+      "path": "facets.http.response.body.observed_bytes",
+      "cname": "HTTP 响应正文观察字节数",
+      "base": "Bigint",
+      "description": "来源实际观察到的本方向同一 representation 阶段的去重正文字节数；不保证覆盖完整正文。"
+    },
+    {
+      "path": "facets.http.response.body.captured_bytes",
+      "cname": "HTTP 响应正文采集字节数",
+      "base": "Bigint",
+      "description": "来源实际采集的本方向同一 representation 阶段的正文字节数；有 content 时必须等于按 encoding 解码后的长度，未留存内容时可独立报告。"
+    },
+    {
+      "path": "facets.http.response.body.completeness",
+      "cname": "HTTP 响应正文采集完整性",
+      "base": "String",
+      "description": "采集正文相对完整正文的覆盖程度；不等于是否留存或是否检测安全；local_truncated=false 不能证明 complete。"
+    },
+    {
+      "path": "facets.http.response.body.local_truncated",
+      "cname": "HTTP 响应正文采集端截断",
+      "base": "Boolean",
+      "description": "来源明确报告的本地采集截断；false 不证明上游无丢失。"
+    },
+    {
+      "path": "facets.http.response.body.flush_reason",
+      "cname": "HTTP 响应正文输出原因",
+      "base": "String",
+      "description": "来源报告的正文输出或刷出原因，不设跨产品枚举，不据此猜测完整性；未知或空值省略。"
+    },
+    {
+      "path": "facets.http.response.status_code",
+      "cname": "HTTP 响应响应状态码",
+      "base": "Int",
+      "description": "响应状态码"
+    },
+    {
+      "path": "facets.network.encapsulation",
+      "cname": "网络网络封装层序列",
+      "base": "JSON",
+      "description": "已知顺序时由外到内排列，未知顺序不靠数组位置猜深度；不把单个外层五元组混进内层实体。"
+    },
+    {
+      "path": "facets.network.encapsulation[].depth",
+      "cname": "网络封装深度",
+      "base": "Int",
+      "description": "最外层为 1，向内递增；已确认来源计数口径后才映射，不能把未知顺序当深度。"
+    },
+    {
+      "path": "facets.network.encapsulation[].type",
+      "cname": "网络封装类型",
+      "base": "String",
+      "description": "来源确认的 vxlan/gre/geneve 等类型；UDP 4789 不单独证明 VXLAN。"
+    },
+    {
+      "path": "facets.network.encapsulation[].protocol",
+      "cname": "网络外层传输协议",
+      "base": "String",
+      "description": "本层来源报告的传输协议，如 udp；不等于内层协议或封装类型。"
+    },
+    {
+      "path": "facets.network.encapsulation[].source",
+      "cname": "网络外层源端点",
+      "base": "JSON",
+      "description": "外层源端点"
+    },
+    {
+      "path": "facets.network.encapsulation[].source.ip",
+      "cname": "网络IP 地址",
+      "base": "String",
+      "description": "IP 地址"
+    },
+    {
+      "path": "facets.network.encapsulation[].source.port",
+      "cname": "网络端口",
+      "base": "Int",
+      "description": "端口"
+    },
+    {
+      "path": "facets.network.encapsulation[].destination",
+      "cname": "网络外层目的端点",
+      "base": "JSON",
+      "description": "外层目的端点"
+    },
+    {
+      "path": "facets.network.encapsulation[].destination.ip",
+      "cname": "网络IP 地址",
+      "base": "String",
+      "description": "IP 地址"
+    },
+    {
+      "path": "facets.network.encapsulation[].destination.port",
+      "cname": "网络端口",
+      "base": "Int",
+      "description": "端口"
+    },
+    {
+      "path": "facets.network.capture",
+      "cname": "网络报文采集上下文",
+      "base": "JSON",
+      "description": "报文采集上下文"
+    },
+    {
+      "path": "facets.network.capture.packet_source",
+      "cname": "网络报文来源",
+      "base": "String",
+      "description": "来源原样报告的 wire/pcap 等采集路径；复合值不擅自拆分，不是隧道协议或观察者身份。"
+    }
+  ],
+  "x-sdm-release": {
+    "status": "candidate",
+    "previous_version": "2.0",
+    "consumer_review_required": true,
+    "production_enabled": false
+  }
+}

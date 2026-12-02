@@ -1,6 +1,6 @@
 # SDM 事件模型逻辑契约字段目录
 
-> 状态：现行权威，`meta.schema_version` = `2.0`。
+> 状态：第 1–2 节为现行 `meta.schema_version=2.0`；第 3 节为已登记、待消费者发布评审的 `2.02` 候选，不能混用字段类型。
 > 机器契约：`log-model/docs/main/07-sdm-event-behavior.schema.json`。
 > 物理表：`sdm_event_behavior`（DDL 031）。旧五层 `sdm_event` 信封已冻结，不作为新写入目标。
 
@@ -42,12 +42,14 @@ sdm_event_behavior
 | `meta.data_source.instance_id` | string/null | 否 | 接入实例标识；仅表示采集器、连接器、Kafka source 或接入节点，不表示观察者 |
 | `meta.source_record.log_id` | string/null | 否 | 来源日志编号 |
 | `meta.source_record.record_kind` | enum/null | 否 | 来源记录分类闭集：`activity` / `finding` / `inventory` / `state` / `remediation`；不改变 `event_kind=behavior` |
-| `meta.source_record.log_type` | string/null | 否 | 来源日志类型 |
+| `meta.source_record.log_type` | string/null | 否 | 来源日志子类型；可保留产品命名空间，不是跨产品事实分类，不作为通用检测的唯一准入条件 |
 | `meta.source_record.log_level` | string/null | 否 | 原始日志等级；不等同于观察断言严重度 |
 | `meta.source_record.log_name` | string/null | 否 | 来源日志名称 |
 | `meta.source_record.raw_ref` | string/null | 否 | 原始日志回查引用 |
 
 `meta.data_source` 与 `observation.observer` 必须分开建模：前者回答“消息通过哪个接入链路进入平台”，后者回答“谁实际观察、记录或判断了事件”。如果来源字段表示防火墙、EDR、NGSOC 等产生日志或作出判断的具体实例，应放入 `observation.observer`；如果表示采集器或连接器，则放入 `meta.data_source.instance_id`。两者相同时可以复用同一实例引用，但不得产生两个不同身份。
+
+**来源身份与标准事实分轨**：相同 HTTP、DNS 或网络流事实必须使用相同字段语义，不因探针品牌、产品或原始 `log_type` 不同建立另一套模型。解析映射识别厂商格式；通用检测读取 `behavior` 与标准 `facets`，不得靠拆解 `log_type` 推导产品，也不得把所有来源的类型强制改成 `suricata_http`。产品、来源类型、原文及观察者身份继续保留用于追溯。来源已有告警的转接可以按来源类型选择；只有标题、签名或检测结论，没有对应事实字段的记录，不能冒充协议事实。
 
 `mapping_revision`、`projection_version`、`diagnostics` 和 `contract` 不属于事件逻辑字段。
 
@@ -241,6 +243,34 @@ UID 依赖主机/用户命名空间，来源须关联实际主机，不能当跨
 
 这两个叶子是开放 facet 域内的可选补登记，不改 07 结构、无物理列、无必填与闭集变更，保持 `meta.schema_version=2.0`；映射开始实际写入时必须换新的 `mapping_id`。
 
+#### 产品无关的探针事实输入
+
+下表定义可复用的**消费者输入契约**，不是新事件字段、`log_type` 枚举或 `extensions.profiles`。全局要求 `event_kind=behavior` 与下述有效行为 layer/type 边界，**不全局强制 `network/flow`，也不要求先通过所有扩展字段的严格验收**；每类输入保留其自身行为语义。同一记录可同时具备 HTTP 上下文、正文、认证、文件或来源断言等能力，输入资格不代表攻击命中，也不代表其它字段已经采集。
+
+`behavior.layer` 必须是已登记值；`behavior.type` 可省略，省略不阻止不依赖 type 的上下文、正文、认证、进程或来源断言资格。显式非法 type 不授予事实输入；需要 flow 或 read/change/appear/disappear 的输入仍分别要求对应有效 type。不得把可选 type 变成新的全局必填条件。
+
+| 输入契约 | 动作与最小事实 | 不得推导的能力 |
+|---|---|---|
+| `http_request` | `layer=network`、`type=flow`、`operation=http_request`；`facets.http.request` 的 method/host/path/query/user_agent/referer/headers/content_type/body 至少一项有效非空 | 不因此认为存在完整 URL、请求体、响应或明文 TLS |
+| `http_response` | `network/flow`、`operation=http_request/http_response`；`facets.http.response` 的 status_code/headers/content_type/body 至少一项有效 | 请求响应可同条；仅有响应不能补造请求 |
+| `dns_query` | `network/flow`、`operation=dns_query`；`facets.dns.question.name` 非空 | 不因此认为已收到应答、解析成功或域名恶意 |
+| `dns_response` | `network/flow`、`operation=dns_query/dns_response`；`facets.dns.response.code` 有效或 `answers[]` 有效非空 | 请求与应答可同条；空应答但有响应码仍是响应 |
+| `network_flow` | `network/flow`、`operation=connect/disconnect/transfer`；`facets.network.protocol` 非空，主体与客体均有有效端点 IP | 五元组或加密流量不意味着有 HTTP/DNS 内容；不推导成功连接 |
+| `http_context` | 任意合法主行为；具有上列有效 HTTP 请求或响应字段，不要求 HTTP operation | `application/read` 的文件读取可带 HTTP 上下文，但不改写成 `network/flow/http_request`；version 或 transaction_id 单独不授予资格 |
+| `http_request_body` | 任意合法主行为；`facets.http.request.body` 非空且正文组、编码有效 | 不要求也不补造网络请求主行为；空正文不授予正文能力 |
+| `http_response_body` | 任意合法主行为；`facets.http.response.body` 非空且正文组、编码有效 | 不由请求体推导响应体，也不把 base64 当作可直接扫描的明文 |
+| `authentication` | `layer=system/application`、`operation=authenticate/login/login_failed/login_password/login_publickey/logout/su/sudo`；subject/object/carriers 中 entity_type=account 的 account.name 有效，或具有已登记的实际认证事实（auth_type/auth_result/auth_failure_reason/session_id/session.start_time/session.end_time/public_key） | 仅认证产品、标题或私有账号字符串不授予资格；不由 HTTP 状态码推断认证成功；不将 session_open/audit_raw 无条件当认证动作 |
+| `process_execution` | `layer=system`、`operation=execve/execute/spawn`；subject/object/carriers 中 entity_type=process，且其 process.name、process.command_line 或 process.file.path 至少一项有效非空 | 不把任意进程上下文、PID 或告警标题当作执行事实；不新增 process.path |
+| `file_activity` | `layer=system/application`、`type=read/change/appear/disappear`；`object.entity_type=file` 且 object.file.path 有效非空 | 不把 HTTP path 当成本地文件身份；不由存在文件名推断读取成功 |
+| `source_finding` | `observation.action=detect/assess` 且 assertion 中至少一个已登记叶子有实际有效值（非空来源 title 等文本、有效 confidence 含 0、kill_chain.phase/mitre 叶子，或有有效 ref_id 与 entity_type 的断言实体引用） | 只表示来源判断，不是平台命中；空容器、布尔和任意私有键不授予资格；来源标题不能授予 HTTP、认证、进程或文件事实能力 |
+
+“有效”指该字段类型及其自身约束成立；缺失、null、空串和空容器不授予能力。HTTP 状态码须为 100..599 的整数。headers 仅接受非空原始字符串，或非空有序 `{name: 非空 string, value: string}` 数组；保留重复头和来源顺序，不转换为丢失多值的字典。其它 HTTP 字符串字段不得用对象、数组或布尔值冒充。仅来源私有区有内容时须先通过来源映射写入标准路径；产品、log_type、标题均不能替代对应事实。带来源断言的记录不因来源分类为 `finding` 就被排除已有行为事实。
+
+**严格验收与消费者资格分离**：`check_probe_extensions` 仍完整报告所有不合规字段，不因消费者能使用其它字段而放宽。`probe_inputs` 按有效字段独立授予能力：空 query、无效 body 或无效 version 仍是严格错误，但不抹掉同条有效 method、path、headers、另一方向正文或其它领域事实。正文组不合规时只不能据该正文组授予正文能力；不得修改或“修复”原始事件来获取资格。
+
+规则须声明自己实际需要的字段与编码；不满足输入条件不得标记为“检测后安全”。可执行判定见 `log-model/scripts/validate_probe_observation.py`：严格 errors 非空仍输出独立 inputs 及关联键可用布尔值、退出非零，不打印正文、query、首部或关联键敏感值，不执行安全检测、不修改事件。完整信封结构仍由 `validate_behavior_event.py` 验收。
+
+
 16 域：`network`、`http`、`dns`、`tls`、`email`、`process`、`file`、`authentication`、`authorization`、`registry`、`application`、`container`、`database`、`peripheral`、`cloud`、`ics`。
 
 典型路径（∪ 字段目录既有行、06 开放/闭合字段、迁移矩阵、05 仍标 facet-open 的路径）。未列叶子须先有已验证样例再补，不得发明。
@@ -252,7 +282,7 @@ UID 依赖主机/用户命名空间，来源须关联实际主机，不能当跨
 | network | `facets.network.direction` | 网络方向，未闭合 |
 | network | `facets.network.application_protocol` | 应用层协议（如 https）；与 `protocol` 分轨 |
 | network | `facets.network.packet_metadata` | 解析出的包级元数据；不承载完整原文 |
-| network | `facets.network.session_id` | 网络领域会话；跨域关联键暂缓 |
+| network | `facets.network.session_id` | string，非空；观察者作用域内的不透明网络会话标识；数值来源规范十进制转字符串，不偏移、不当全局 ID |
 | network | `facets.network.session.start_time` | string/date-time；网络流会话开始时刻，带时区，推荐 UTC；不是日志生成时间或认证会话开始时间 |
 | network | `facets.network.session.end_time` | string/date-time；网络流会话结束时刻，带时区，推荐 UTC；未结束或未知时省略，不以日志时间代填 |
 | network | `facets.network.session.duration_seconds` | number，非负秒数，可含小数；来源报告的网络会话时长，或在来源缺失时由有效起止时刻派生；精度与冲突规则见下文 |
@@ -274,6 +304,13 @@ UID 依赖主机/用户命名空间，来源须关联实际主机，不能当跨
 | http | `facets.http.request.referer` | Referer |
 | http | `facets.http.request.forwarded_for[].ip` | X-Forwarded-For 链 |
 | http | `facets.http.response.status_code` | HTTP 响应状态码 |
+| http | `facets.http.version` | string，非空；来源实际报告的 HTTP 版本，如 `HTTP/1.1`；不由传输层 tcp 推断 |
+| http | `facets.http.transaction_id` | string，非空；观察者及网络会话作用域内的 HTTP 事务标识；数值 0 保留为 `"0"` |
+| http | `facets.http.response.content_type` | string，非空；响应 Content-Type，不与请求 Content-Type 互填 |
+| http | `facets.http.request.body` / `facets.http.response.body` | string；已提取的对应方向 HTTP 正文，非完整原始报文；正文组约束见下文 |
+| http | `facets.http.request.body_encoding` / `facets.http.response.body_encoding` | `utf-8` / `base64`；正文写入时必填，不能根据字符外观猜编码 |
+| http | `facets.http.request.body_truncated` / `facets.http.response.body_truncated` | boolean，仅有 body 时可选；true 表示截断，false 表示已确认完整，省略表示完整性未知；未留存不等于截断 |
+| http | `facets.http.request.body_length` / `facets.http.response.body_length` | integer，非负；来源确认的未截断正文原始字节总长，可在不留存 body 时独立存在；不是字符数、编码后长度、完整请求/响应长度或未经确认的 Content-Length 声明值 |
 | dns | `facets.dns.question.name` | DNS 查询名 |
 | dns | `facets.dns.question.type` | 查询记录类型 |
 | dns | `facets.dns.question.class` | 查询类别（QCLASS） |
@@ -281,10 +318,11 @@ UID 依赖主机/用户命名空间，来源须关联实际主机，不能当跨
 | dns | `facets.dns.answers[].name` / `.type` / `.class` / `.ttl` | 应答记录名、类型、类别、TTL |
 | dns | `facets.dns.answers[].address` | 应答地址（`RData` 归一；非地址型应答放 `extensions.source_private`） |
 | dns | `facets.dns.response.code` | 应答状态码（如 rcode）；不是 `behavior.outcome` |
+| dns | `facets.dns.transaction_id` | string，非空；观察者及网络会话作用域内的 DNS 事务标识；不是天然全局唯一的 DNS 线协议 16 位 ID |
 | dns | `facets.dns.header.opcode` | DNS 操作码；隧道/投毒/放大判定用 |
 | dns | `facets.dns.header.authoritative` | AA 权威应答标志 |
 | dns | `facets.dns.header.truncated` | TC 截断标志 |
-| dns | `facets.dns.header.recursion_desired` | RD 期望递归标志；`transaction_id` 是关联键，本阶段不登记 |
+| dns | `facets.dns.header.recursion_desired` | RD 期望递归标志；与事务标识分开 |
 | tls | `facets.tls` | 握手细节（版本、套件、证书指纹等）；叶子随已验证样例补登记 |
 | email | `facets.email.from` | 发件人（身份实体仍在 subject/object） |
 | email | `facets.email.subject` | 邮件主题 |
@@ -349,8 +387,8 @@ UID 依赖主机/用户命名空间，来源须关联实际主机，不能当跨
 | email | `facets.email.smtp.transfer_depth` | SMTP 转发深度（来源 `trans_depth`） |
 | http | `facets.http.duration` | 请求耗时 |
 | http | `facets.http.request.content_type` | 请求 Content-Type |
-| http | `facets.http.request.headers` | 请求头 |
-| http | `facets.http.response.headers` | 响应头 |
+| http | `facets.http.request.headers` | 非空原始字符串或非空有序 `{name: 非空 string, value: string}` 数组；保留重复头及顺序；metadata 基础类型 JSON 保留两种原始 JSON 值形态 |
+| http | `facets.http.response.headers` | 与请求头相同的双形态，不要求与请求使用同一表示；metadata 为 JSON，不 stringify，不转为字典；body 仍为 Text |
 | file | `facets.file.created_time` | 文件创建时间戳（文件身份仍在 subject/object.file） |
 | file | `facets.file.modified_time` | 文件修改时间戳（文件身份仍在 subject/object.file） |
 | file | `facets.file.accessed_time` | string/date-time，带时区；本次记录观察到的文件最近访问时刻，参考 OCSF file.accessed_time / ECS file.accessed；未知省略 |
@@ -361,6 +399,24 @@ UID 依赖主机/用户命名空间，来源须关联实际主机，不能当跨
 
 完整原始报文不进 facet：用 `meta.source_record.raw_ref` 或 `observation.evidence_refs[]`。无法解析且必须保留的原字段进 `extensions.source_private`。
 
+#### HTTP 正文与事务口径
+
+- **正文不是整包**：可选 `request.body` / `response.body` 只承载协议解析后提取的对应方向正文，不含请求行、响应行、全套首部或来源 JSON wrapper；完整证据仍在 raw_log 或外部证据引用。每方向最多 32768 个解码后字节，超限不能静默截断或把完整原文搬入 facet。
+- **编码与空值**：有 body 必须有 body_encoding；UTF-8 正文原样保存，base64 严格编码原始字节，不在标准化阶段自动解码、解压、URL decode 或修改大小写。已确认空正文可以用 `body=""` 配编码表达；未采集、未留存、加密不可见或未知时省略 body、body_encoding 与 body_truncated，但允许独立保留来源确认的 body_length。空正文不是可搜索的正文能力；仅长度为 0 也不表示已留存空正文。
+- **长度与截断**：body_length 是来源确认的未截断正文原始字节总长；有 body 时须不小于当前保留字节，若明确 body_truncated=false 则两者相等，若 true 且原长已知则原长必须更大。只知道保留长度不能冒充原长；HTTP Content-Length 只是声明值，未经来源确认不能直接写作 body_length。截断标志或原长未知时不补 false/0。无 body 时只允许独立 body_length（含真实 0），不能单写 body_encoding 或 body_truncated；未留存不等于截断，不能用空 body 伪装未留存。
+- **首部双形态**：headers 可为非空原始字符串或有序非空 name/value 数组；数组每项 name 为非空字符串、value 为字符串（允许空值），不可用对象字典冒充；重复头和顺序原样保留。首部不是正文，不能塞入 body。
+- **敏感数据**：正文、首部、query 可能含身份、会话及凭证，须字段级访问控制、展示遮罩和限长策略；base64 不等于脱敏。文本检测必须明确支持编码，不能把 base64 字符串当明文扫描。任何截断由来源契约明确，原始证据不能由脱敏展示副本代替。
+- **采集与敏感首部边界**：本标准不要求全量采集正文或 Cookie/Set-Cookie 原值；正文采样、限额、触发加采和总量预算由采集策略决定。敏感首部原值不默认留存，优先按授权用途保留必要信息；重复 Set-Cookie 不能折叠成字典。不新增专用 Cookie 字段，不把脱敏或 HMAC 结果冒充原始首部值，也不把未登记的派生信息写入标准 facet。
+- **方向与类型**：请求/响应分别落在 request/response，不通过文件名或来源类型字符串猜方向。Suricata EVE 的 `http.http_content_type` 描述响应 MIME，映射到 `response.content_type`；来源明确的请求 Content-Type 才写 `request.content_type`。来源 body 编码/截断/长度不明确时不得补造。
+- **适配边界**：`http_url` 等相对 request-target 按上述 path/query 规则拆分；`http_request_body` / `http_response_body` / `req_body` / `rsp_body` 按来源已证明的方向和编码写入正文组。映射切换后目标事件不再保留同一标准事实的私有副本；raw_log 原始证据不变。标准样例是目标契约，不代表外仓解析已部署。
+
+以上是开放 facet 域中的可选叶子补登记，未引入新的根、必填字段或行为闭集，既有字段语义不变，信封仍为 `2.0`。来源开始输出新增字段时必须采用新的 `mapping_id`；正文组与事务标识适用本节明确的输入约束。
+
+
+
+#### HTTP 正文元信息约束修订 2
+
+本次修订以 [`http-body-metadata/2`](../log-model/contracts/http-body-metadata.v2.md) 单独记录约束版本与发布评审边界：只放宽无正文时独立保留原长，不改变既有字段的类型、长度或截断含义。行为信封仍为 `2.0`，没有新增字段或物理列；旧消费者可能拒绝仅长度事件，来源启用时必须采用新 mapping_id 并先评审消费者兼容性。仅长度不新增 HTTP 请求/响应、上下文或正文输入资格，也不改变事务关联键资格。
 
 #### 文件访问时刻口径
 
@@ -394,9 +450,17 @@ UID 依赖主机/用户命名空间，来源须关联实际主机，不能当跨
 
 `facets.file.remote_path` 暂不登记：须先区分远程文件身份路径（优先使用 object.file.path）与独立操作上下文，并补有值样例。`facets.network.nat.type` 暂不登记：须补有值样例、类型字典及原/译地址端点对应关系；不能仅由存在转换地址推断 SNAT/DNAT。
 
-### 2.9 关联键（暂缓）
+### 2.9 关联键
 
-跨域的 session、trace、flow、connection、transaction、parent_event、story 等非实体关联键不属于本阶段逻辑契约。具有明确领域语义的会话值可保留在对应 facet；统一 `correlation` 结构和索引方式后续单独定义。实体身份键仍由 `subject`、`object`、`carriers` 承担。
+本轮只明确网络领域内的来源会话与 HTTP/DNS 事务作用域，不引入跨域 `correlation` 根，也不定义跨探针自动去重。实体身份仍由 `subject`、`object`、`carriers` 承担。
+
+协议事务可关联的最小键为 `(meta.tenant_id, observation.observer.ref_id, facets.network.session_id, facets.http.transaction_id)`；DNS 使用 `facets.dns.transaction_id`。四项必须都是非空字符串，协议分别建键空间；同一事务的请求/响应由对应方向字段区分。`transaction_id=0` 必须保存为字符串 `"0"`，禁止 `+1` 等偏移转换。
+
+缺任一项仍可保存已有事实，但**不具备事务关联资格**。观察者未知时不得用接入器 `meta.data_source.instance_id`、产品名、`log_type` 或五元组代填；会话未知时不得从路径/时间/标题猜造。观察者引用须在来源作用域内稳定，来源复用会话编号时还必须限定有效生命周期；四元组不是无限期全局身份。
+
+关联键资格仅取决于这四个字段自身有效，不依赖 HTTP/DNS 输入资格，也不受无关的坏 query、body 或 version 影响。严格验收仍报告这些字段错误；不得因其它内容不合规而丢掉已有效的关联作用域。
+
+同一事实由多个探针观察到仍是多条来源观察，不因模型一致而自动合并。跨域的 trace、parent_event、story 以及跨探针等价事件归并仍需独立契约；不得直接以裸 flow_id/tx_id 跨来源 join。
 
 ### 2.10 `observation`
 
@@ -456,3 +520,19 @@ UID 依赖主机/用户命名空间，来源须关联实际主机，不能当跨
 - 多攻击者/受害者仅在来源明确给出事件级统一方向时填写；不同实体对方向冲突时，不任取一对，不新增未登记的实体对结构。
 
 此次补充为可选断言字段，承接既有语义，既有信封版本保持 `2.0`。
+
+## 三、2.02 候选：统一 HTTP 消息、正文证据与网络封装
+
+用户选择正文对象化，因此不覆盖 2.0 字符串 body；新增独立 `meta.schema_version="2.02"`（字符串精确匹配，不等同于 2.1），07/2.0 和既有样例继续保留。2.02 标准字段及来源映射边界见 [HTTP/网络契约](../log-model/contracts/http-network.v2.02.md)，协议机器权威为 [http-network.v2.02.schema.json](../log-model/contracts/schemas/http-network.v2.02.schema.json)，完整信封为 [08 Schema](../log-model/docs/main/08-sdm-event-behavior.v2.02.schema.json)。该版本尚未宣称消费者、metadata 或生产已切换。
+
+- `facets.http.request` / `response` 共用消息与正文结构；方法和状态码分别保留，允许只有一侧。
+- 两侧 `body` 改为对象，包含 content、encoding、representation、original_bytes、observed_bytes、captured_bytes、completeness、local_truncated、flush_reason；元信息可独立存在，不授予正文扫描资格。
+- `body.representation` 为 content_encoded（去 transfer framing、Content-Encoding 解码前）、content_decoded（来源确认已完成解码）或 parser_output（来源解析器交付，可能解压或异常透传）；省略沿用 content_encoded，新适配显式报告。内容、全部计数及完整性均相对同一阶段，不跨阶段比较或混填。encoding 仍只表示 utf-8/base64 运输编码。
+- content_length 单独表达 HTTP 声明，不能冒充原长；原长、观察量和采集量分开，计数必须同方向、同阶段、同范围。
+- `facets.network.encapsulation[]` 标准化外层 source/destination 的 IP/端口、protocol、type 和 depth，支持多层且不覆盖内层 subject/object。`facets.network.capture.packet_source` 承接报文来源，不塞入正文或私有区。
+- 现有 HTTP method/host/path/query/headers/status_code/content_type、网络 session.start_time 继续使用其标准位置；可选标量未知/空值省略，不放宽为空串合法。来源有值且语义确认时不得以私有扩展代替或静默丢弃。
+- flow:timestamps() 的最后包时间只表示最后观察，不证明会话结束；flow:stats() 可映射截至该观察时间的流级累计 request/response 字节与包数，不能用正文大小代替。
+- 原始证据继续走 raw_log；collector、包装时间与采集文件路径按各自语义处理，不混入事务或目标文件。
+- 仅在来源语义已证明时提升标准字段；封装 depth、字节统计阶段未确认时保留原始证据并报告待适配，不猜值。样例仅证明目标契约，不代表来源规则上线。
+
+`generate_behavior_v2_02_schema.py` 从 07 与协议机器权威生成独立的 08 逻辑/Kafka Schema；校验器按版本分派，2.0/2.02 禁止混写。metadata 默认仍为 2.0，显式 `--behavior-version 2.02 --upsert-behavior` 才生成替换目录候选，未评审消费者和目录切换前不得导入。物理表继续使用 031 的 VARIANT，不增加 Doris 列。

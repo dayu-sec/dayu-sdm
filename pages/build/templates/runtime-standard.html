@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dayu-SDM 运行日志标准 · app_log &amp; infra_log</title>
+<meta name="description" content="Dayu-SDM 运行日志标准（预览版）：app_log（应用日志 v2.0）与 infra_log（基础组件日志 v1.0）的逻辑契约、枚举闭集、Doris DDL 与脱敏样例。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/*__BASE_CSS__*/
+
+.nav-pages{display:flex;align-items:center;gap:2px;flex-shrink:0}
+.nav-pages a{
+  font:500 12px var(--mono);color:var(--t3);
+  padding:5px 10px;border-radius:8px;white-space:nowrap;
+  border:1px solid transparent;transition:color .2s,border-color .2s;
+}
+.nav-pages a:hover{color:var(--t1)}
+.nav-pages a.cur{color:var(--acc);border-color:var(--acc-line);background:var(--acc-dim)}
+.nav-sep{width:1px;height:18px;background:var(--line2);margin:0 8px;flex-shrink:0}
+
+.mode-switch{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--card);flex-shrink:0}
+.mode-switch button{
+  font:500 12px var(--mono);color:var(--t3);background:transparent;border:none;
+  padding:4px 10px;border-radius:7px;cursor:pointer;transition:color .2s,background .2s;
+}
+.mode-switch button:hover{color:var(--t1)}
+.mode-switch button.on{color:var(--acc);background:var(--acc-dim)}
+
+body[data-mode="guide"] [data-m="ref"],
+body[data-mode="guide"] [data-m="changes"]{display:none!important}
+body[data-mode="ref"] [data-m="guide"],
+body[data-mode="ref"] [data-m="changes"]{display:none!important}
+body[data-mode="changes"] [data-m="guide"],
+body[data-mode="changes"] [data-m="ref"]{display:none!important}
+
+.rt-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 18px}
+.rt-tab{
+  font:500 13px var(--mono);color:var(--t2);background:var(--card);
+  border:1px solid var(--line);border-radius:10px;padding:8px 16px;cursor:pointer;
+  transition:border-color .2s,color .2s,background .2s;
+}
+.rt-tab:hover{color:var(--t1);border-color:var(--line2)}
+.rt-tab.on{color:var(--acc);border-color:var(--acc-line);background:var(--acc-dim)}
+.rt-panel{display:none}
+.rt-panel.on{display:block}
+
+.search-bar{
+  display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 16px;
+}
+.search-bar input{
+  flex:1;min-width:240px;padding:10px 14px;border-radius:10px;
+  border:1px solid var(--line2);background:var(--card);color:var(--t1);
+  font:400 13.5px var(--mono);outline:none;
+}
+.search-bar input:focus{border-color:var(--acc-line)}
+.search-bar .cnt{font:500 12px var(--mono);color:var(--t3)}
+
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+table.rt-tbl{width:100%;border-collapse:collapse;min-width:720px;font-size:13.5px}
+table.rt-tbl th{
+  text-align:left;padding:11px 14px;font:600 11.5px var(--mono);letter-spacing:.08em;
+  text-transform:uppercase;color:var(--t3);border-bottom:1px solid var(--line2);
+  background:rgba(255,255,255,.02);
+}
+table.rt-tbl td{padding:10px 14px;border-bottom:1px solid var(--line);color:var(--t2);vertical-align:top;line-height:1.55}
+table.rt-tbl tr:last-child td{border-bottom:none}
+table.rt-tbl td code{font:500 12.5px var(--mono);color:var(--t1)}
+.badge-req{display:inline-block;padding:1px 7px;border-radius:6px;font:600 11px var(--mono);background:var(--acc-dim);color:var(--acc);border:1px solid var(--acc-line)}
+.badge-opt{display:inline-block;padding:1px 7px;border-radius:6px;font:500 11px var(--mono);color:var(--t3);border:1px solid var(--line)}
+.badge-idx{display:inline-block;padding:1px 7px;border-radius:6px;font:500 11px var(--mono);color:#c4b5fd;background:rgba(167,139,250,.1);border:1px solid rgba(167,139,250,.28)}
+
+.enum-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:860px){.enum-grid{grid-template-columns:1fr}}
+.enum-card{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:18px 20px}
+.enum-card h3{font:600 15px var(--mono);color:var(--t1);margin:0 0 6px}
+.enum-card .ec-sub{font-size:12.5px;color:var(--t3);margin:0 0 12px}
+.enum-chips{display:flex;flex-wrap:wrap;gap:6px}
+.enum-chip{font:500 12px var(--mono);padding:3px 9px;border-radius:7px;background:rgba(255,255,255,.04);border:1px solid var(--line2);color:var(--t1)}
+
+.code-box{position:relative;border:1px solid var(--line);border-radius:14px;background:#0a0d14;margin-bottom:20px;overflow:hidden}
+.code-head{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.02)}
+.code-head span{font:600 12px var(--mono);color:var(--t2)}
+.copy-btn{font:500 11.5px var(--mono);color:var(--acc);background:var(--acc-dim);border:1px solid var(--acc-line);border-radius:7px;padding:4px 10px;cursor:pointer}
+.copy-btn:hover{filter:brightness(1.15)}
+.code-box pre{margin:0;padding:16px;overflow-x:auto;font:400 12.5px/1.6 var(--mono);color:#d7e2f2}
+</style>
+</head>
+<body data-mode="guide">
+<div class="noise"></div>
+
+<!-- ═══════════ 导航 ═══════════ -->
+<nav>
+  <div class="nav-in">
+    <a class="brand" href="#top" aria-label="回到顶部">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <defs><linearGradient id="lg" x1="0" y1="0" x2="24" y2="24">
+          <stop offset="0" stop-color="#8ef0fb"/><stop offset="1" stop-color="#a5b4fc"/>
+        </linearGradient></defs>
+        <path d="M12 2l8.5 4.9v10.2L12 22l-8.5-4.9V6.9L12 2z" stroke="url(#lg)" stroke-width="1.6"/>
+        <path d="M8.2 9.5h7.6M8.2 12.5h7.6M8.2 15.5h4.6" stroke="url(#lg)" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+      <span class="brand-t">Dayu-SDM <em>· 运行日志标准</em></span>
+    </a>
+    <div class="nav-pages">
+      <a href="index.html">总览</a>
+      <a href="log-standard.html">行为日志标准</a>
+      <a href="runtime-standard.html" class="cur">运行日志标准</a>
+      <a href="alert-standard.html">告警标准</a>
+    </div>
+    <span class="nav-sep"></span>
+    <div class="mode-switch" id="modeSwitch">
+      <button type="button" data-md="guide" class="on">讲解</button>
+      <button type="button" data-md="ref">手册</button>
+      <button type="button" data-md="changes">修订</button>
+    </div>
+    <span class="nav-sep"></span>
+    <div class="nav-links" id="navLinks">
+      <a href="#boundary" data-m="guide">三表边界</a>
+      <a href="#design" data-m="guide">核心设计</a>
+      <a href="#instance" data-m="guide">实例与关联</a>
+      <a href="#ref-top" data-m="ref">字段与枚举</a>
+      <a href="#changes-top" data-m="changes">修订记录</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══════════ Hero ═══════════ -->
+<header class="hero" id="top">
+  <div class="glow glow-a"></div>
+  <div class="glow glow-b"></div>
+  <div class="hero-in">
+    <div class="hero-pill reveal in"><span class="dot"></span>运行日志域（预览版）· app_log v2.0 + infra_log v1.0</div>
+    <h1 class="reveal in" data-d="1">Dayu-SDM <span class="g">运行日志标准</span></h1>
+    <p class="hero-sub reveal in" data-d="2">
+      面向应用排障与基础设施可观测的统一日志表体系（库 <code>runtime_log</code>）：
+      <strong><code>app_log</code></strong> 承接容器与非容器应用日志及统一收集日志，
+      <strong><code>infra_log</code></strong> 承接数据库、缓存、消息队列与网关等基础软件组件日志。
+      与安全行为表 <code>sdm_event_behavior</code> 严格分域，不互相污染。
+    </p>
+    <div class="hero-stats reveal in" data-d="3">
+      <div class="stat"><b id="stAppCols">—</b><span>app_log 列（含 extra）</span></div>
+      <div class="stat"><b id="stInfraCols">—</b><span>infra_log 列（含 extra）</span></div>
+      <div class="stat"><b>17</b><span>共享公共底座列</span></div>
+      <div class="stat"><b>2</b><span>独立 Kafka Topic</span></div>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════ 讲解模式 ═══════════ -->
+<section class="sec" id="boundary" data-m="guide">
+  <div class="wrap">
+    <div class="eyebrow reveal">Domain Boundary</div>
+    <h2 class="reveal">三表全景与职责边界</h2>
+    <p class="lede reveal">
+      把“应用文本堆栈”“基础组件事务与性能”“安全检测行为事实”按数据形态与消费模式分开建模，不再用一张大杂烩表勉强承接所有日志。
+    </p>
+    <div class="tbl-wrap reveal">
+      <table class="rt-tbl">
+        <thead>
+          <tr><th>表</th><th>中文名</th><th>核心定位</th><th>主键与写入模型</th><th>口袋与检索</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>runtime_log.app_log</code></td>
+            <td><strong>应用日志</strong>（v2.0）</td>
+            <td>容器化 + 非容器化业务/平台应用日志、统一收集通用日志</td>
+            <td><code>DUPLICATE KEY(tenant_id, occur_time, raw_id)</code></td>
+            <td><code>extra</code> VARIANT + <code>body</code> NGRAM_BF</td>
+          </tr>
+          <tr>
+            <td><code>runtime_log.infra_log</code></td>
+            <td><strong>基础组件日志</strong>（v1.0）</td>
+            <td>数据库、缓存、MQ、网关（含 Nginx 全量访问与错误）、搜索、存储、注册中心</td>
+            <td><code>DUPLICATE KEY(tenant_id, occur_time, raw_id)</code></td>
+            <td><code>extra</code> VARIANT + 标量倒排 + <code>duration_ms</code> 数值过滤</td>
+          </tr>
+          <tr>
+            <td><code>sdm2_log.sdm_event_behavior</code></td>
+            <td><strong>结构化行为日志</strong>（v2.0）</td>
+            <td>安全、审计与网络/主机行为事实（配套 <code>raw_log</code> 1:1 原文）</td>
+            <td><code>UNIQUE KEY(tenant_id, occur_time, event_id)</code></td>
+            <td>typed object VARIANT + 角色/断言倒排</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="design" data-m="guide">
+  <div class="wrap">
+    <div class="eyebrow reveal">Design Principles</div>
+    <h2 class="reveal">四项核心设计决策</h2>
+    <div class="grid g2">
+      <div class="card reveal">
+        <span class="num">01 · 去 K8s 中心化</span>
+        <h3>一套标量同时支持容器与非容器</h3>
+        <p>去掉 K8s 专属 <code>pod_name</code>，以 <code>deploy_mode</code>（k8s/docker/host/serverless/cloud_managed）+ <code>service_name</code> + <code>instance_id</code> + <code>seq</code> 为核心锚点，让物理机多进程、Docker 与 K8s 多容器在前后文追溯和实例聚合上走同一套 SQL。</p>
+      </div>
+      <div class="card reveal" data-d="1">
+        <span class="num">02 · 三维度完全正交</span>
+        <h3>归属域 × 部署形态 × 采集通道</h3>
+        <p><code>app_log</code> 将 <code>log_domain</code>（business/platform/generic）、<code>deploy_mode</code> 与 <code>source_type</code>（container_stdout/file/systemd/tcp…）彻底解耦，并新增 <code>log_source</code> 支撑非容器文件与统一收集日志按源检索。</p>
+      </div>
+      <div class="card reveal" data-d="2">
+        <span class="num">03 · 故障归因分离</span>
+        <h3>组件故障 vs 查询报错 vs 慢操作</h3>
+        <p><code>infra_log</code> 通过 <code>component_role</code>（fe/be/primary/replica/broker）、<code>log_kind</code>（<code>server_error</code> vs <code>query_error</code> vs <code>slow</code> vs <code>access</code>）、跨组件 <code>error_type</code> 与 <code>duration_ms</code>，让 DBA/SRE 秒分“节点宕机”还是“业务写错 SQL”。</p>
+      </div>
+      <div class="card reveal" data-d="3">
+        <span class="num">04 · 统一 extra 嵌套口袋</span>
+        <h3>两表共享 17 列底座与一致扩展风格</h3>
+        <p>两张表均采用 <code>extra</code> VARIANT 嵌套 JSON（Schema 强制禁止顶层点号字面量键），<code>cluster_name</code> 统一指基础设施集群、<code>service_name</code> 统一指逻辑服务/站点/组件集群名，消除跨表记忆负担。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="instance" data-m="guide">
+  <div class="wrap">
+    <div class="eyebrow reveal">Correlation &amp; Conventions</div>
+    <h2 class="reveal">实例构成规范与跨表联查</h2>
+    <div class="grid g2">
+      <div class="card reveal">
+        <span class="num">前后文保序锚点</span>
+        <h3><code>instance_id</code> + <code>seq</code></h3>
+        <p style="margin-bottom:10px">查询固定 <code>WHERE tenant_id=? AND instance_id=? ORDER BY occur_time, seq, raw_id</code>：</p>
+        <p style="font:400 12.5px/1.7 var(--mono);color:var(--t2)">
+          k8s &nbsp;&nbsp;&nbsp;&nbsp;→ &lt;pod_name&gt;/&lt;container_name&gt;<br>
+          docker &nbsp;→ &lt;host_name&gt;/&lt;container_name&gt;<br>
+          file &nbsp;&nbsp;&nbsp;→ &lt;host_name&gt;:&lt;service_name&gt;[:instance]<br>
+          systemd → &lt;host_name&gt;:&lt;systemd_unit&gt;
+        </p>
+      </div>
+      <div class="card reveal" data-d="1">
+        <span class="num">跨三表钻取</span>
+        <h3>应用 ↔ 组件 ↔ 安全行为</h3>
+        <p style="font-size:13.5px;color:var(--t2);line-height:1.7">
+          • <b>有链路追踪</b>：<code>app_log.trace_id = infra_log.trace_id</code>（缺失 W3C Trace 时回落 <code>request_id</code>）。<br>
+          • <b>数据库反查</b>：通过 <code>infra_log.client_ip</code>、<code>actor</code> 与时间窗定位调用方应用。<br>
+          • <b>安全行为联动</b>：高危 DDL / 鉴权失败允许一源双出至 <code>sdm_event_behavior</code>，经 <code>raw_id</code> 关联原文。
+        </p>
+      </div>
+    </div>
+    <div style="margin-top:24px;display:flex;gap:10px;flex-wrap:wrap">
+      <a class="btn btn-p" href="#mode-ref" onclick="setMode('ref');return false;">查看完整字段与枚举手册 →</a>
+      <a class="btn btn-s" href="../log-record/docs/app-log.md">app_log 设计原文</a>
+      <a class="btn btn-s" href="../log-record/docs/infra-log.md">infra_log 设计原文</a>
+      <a class="btn btn-s" href="../log-record/docs/v2-enums.md">枚举闭集原文</a>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 手册模式 ═══════════ -->
+<section class="sec" id="ref-top" data-m="ref">
+  <div class="wrap">
+    <div class="eyebrow">Reference Manual</div>
+    <h2>字段手册、枚举闭集与 DDL</h2>
+    <p class="lede">以下内容由 <code>build_pages.py</code> 直接解析 JSON Schema、Doris DDL 与设计文档样例自动生成。</p>
+
+    <div class="rt-tabs" id="rtTabs">
+      <button type="button" class="rt-tab on" data-tab="app">app_log 字段（<span id="cntApp">22</span>）</button>
+      <button type="button" class="rt-tab" data-tab="infra">infra_log 字段（<span id="cntInfra">29</span>）</button>
+      <button type="button" class="rt-tab" data-tab="enums">枚举闭集</button>
+      <button type="button" class="rt-tab" data-tab="ddl">Doris DDL &amp; 样例 JSON</button>
+    </div>
+
+    <div class="rt-panel on" id="panel-app">
+      <div class="search-bar">
+        <input type="text" id="qApp" placeholder="按列名、类型、索引或说明检索 app_log 字段…">
+        <span class="cnt" id="qAppCnt"></span>
+      </div>
+      <div class="tbl-wrap"><table class="rt-tbl"><thead><tr><th>#</th><th>列名</th><th>物理类型</th><th>必填</th><th>索引</th><th>说明</th></tr></thead><tbody id="tbApp"></tbody></table></div>
+    </div>
+
+    <div class="rt-panel" id="panel-infra">
+      <div class="search-bar">
+        <input type="text" id="qInfra" placeholder="按列名、类型、索引或说明检索 infra_log 字段…">
+        <span class="cnt" id="qInfraCnt"></span>
+      </div>
+      <div class="tbl-wrap"><table class="rt-tbl"><thead><tr><th>#</th><th>列名</th><th>物理类型</th><th>必填</th><th>索引</th><th>说明</th></tr></thead><tbody id="tbInfra"></tbody></table></div>
+    </div>
+
+    <div class="rt-panel" id="panel-enums">
+      <div class="enum-grid" id="enumGrid"></div>
+    </div>
+
+    <div class="rt-panel" id="panel-ddl">
+      <div id="ddlBoxes"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 修订模式 ═══════════ -->
+<section class="sec" id="changes-top" data-m="changes">
+  <div class="wrap">
+    <div class="eyebrow">Changelog</div>
+    <h2>运行日志标准修订记录</h2>
+    <p class="lede">记录 <code>app_log</code> 与 <code>infra_log</code> 契约、枚举与 DDL 的演进历史。</p>
+    <!--__CHANGES__-->
+  </div>
+</section>
+
+<footer>
+  <div class="wrap" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:28px 0;border-top:1px solid var(--line);font:400 12.5px var(--mono);color:var(--t3)">
+    <span>Dayu-SDM 运行日志标准 · 自动构建自权威契约与 DDL</span>
+    <span>构建日期：__BUILD_DATE__</span>
+  </div>
+</footer>
+
+<script>
+const RT_DATA = /*__RUNTIME_DATA__*/{};
+
+function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+function setMode(m){
+  if(!['guide','ref','changes'].includes(m)) m='guide';
+  document.body.dataset.mode=m;
+  document.querySelectorAll('#modeSwitch button').forEach(b=>b.classList.toggle('on',b.dataset.md===m));
+  if(location.hash!=='#mode-'+m) history.replaceState(null,'','#mode-'+m);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('#modeSwitch button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.md)));
+if(location.hash==='#mode-ref') setMode('ref');
+else if(location.hash==='#mode-changes') setMode('changes');
+
+document.querySelectorAll('#rtTabs .rt-tab').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const t=btn.dataset.tab;
+    document.querySelectorAll('#rtTabs .rt-tab').forEach(x=>x.classList.toggle('on',x.dataset.tab===t));
+    document.querySelectorAll('.rt-panel').forEach(p=>p.classList.toggle('on',p.id==='panel-'+t));
+  });
+});
+
+function renderCols(list, tbId, q, cntId){
+  const kw=(q||'').trim().toLowerCase();
+  const rows=list.filter(c=>!kw || (c.name+' '+c.type+' '+c.index+' '+c.desc).toLowerCase().includes(kw));
+  document.getElementById(cntId).textContent=`显示 ${rows.length} / ${list.length} 列`;
+  document.getElementById(tbId).innerHTML=rows.map(c=>`
+    <tr>
+      <td>${c.n}</td>
+      <td><code>${esc(c.name)}</code></td>
+      <td><code>${esc(c.type)}</code></td>
+      <td>${c.required?'<span class="badge-req">必填</span>':'<span class="badge-opt">可空</span>'}</td>
+      <td>${c.index!=='—'?`<span class="badge-idx">${esc(c.index)}</span>`:'<span style="color:var(--t3)">—</span>'}</td>
+      <td>${esc(c.desc)}</td>
+    </tr>`).join('');
+}
+
+function copyText(btn, text){
+  navigator.clipboard.writeText(text).then(()=>{const o=btn.textContent;btn.textContent='已复制';setTimeout(()=>btn.textContent=o,1400);});
+}
+
+(function init(){
+  const app=RT_DATA.app||{cols:[],ddl:'',samples:[]};
+  const infra=RT_DATA.infra||{cols:[],ddl:'',samples:[]};
+  document.getElementById('stAppCols').textContent=app.cols.length;
+  document.getElementById('stInfraCols').textContent=infra.cols.length;
+  document.getElementById('cntApp').textContent=app.cols.length;
+  document.getElementById('cntInfra').textContent=infra.cols.length;
+
+  renderCols(app.cols,'tbApp','','qAppCnt');
+  renderCols(infra.cols,'tbInfra','','qInfraCnt');
+  document.getElementById('qApp').addEventListener('input',e=>renderCols(app.cols,'tbApp',e.target.value,'qAppCnt'));
+  document.getElementById('qInfra').addEventListener('input',e=>renderCols(infra.cols,'tbInfra',e.target.value,'qInfraCnt'));
+
+  document.getElementById('enumGrid').innerHTML=(RT_DATA.enums||[]).map(en=>`
+    <div class="enum-card">
+      <h3>${esc(en.field)}</h3>
+      <p class="ec-sub">${esc(en.scope)} · ${esc(en.desc)}</p>
+      <div class="enum-chips">${en.values.map(v=>`<span class="enum-chip">${esc(v)}</span>`).join('')}</div>
+    </div>`).join('');
+
+  const blocks=[
+    {title:'runtime_log.app_log — Doris DDL (020_app_log.sql)', code:app.ddl},
+    {title:'runtime_log.infra_log — Doris DDL (030_infra_log.sql)', code:infra.ddl},
+    ...app.samples.map((s,i)=>({title:`app_log Kafka 传输样例 #${i+1}`, code:JSON.stringify(s,null,2)})),
+    ...infra.samples.map((s,i)=>({title:`infra_log Kafka 传输样例 #${i+1}`, code:JSON.stringify(s,null,2)})),
+  ];
+  const host=document.getElementById('ddlBoxes');
+  blocks.forEach((b,idx)=>{
+    const box=document.createElement('div');
+    box.className='code-box';
+    box.innerHTML=`<div class="code-head"><span>${esc(b.title)}</span><button type="button" class="copy-btn">复制</button></div><pre>${esc(b.code)}</pre>`;
+    box.querySelector('.copy-btn').addEventListener('click',function(){copyText(this,b.code);});
+    host.appendChild(box);
+  });
+
+  // reveal animations
+  document.querySelectorAll('.reveal').forEach(el=>el.classList.add('in'));
+})();
+</script>
+</body>
+</html>

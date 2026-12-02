@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS __DORIS_DB__.sdm_alert (
     detection_risk_score          INT NULL,
     workflow_status               VARCHAR(64) NOT NULL,
     verdict                       VARCHAR(64) NOT NULL,
+    block_status                  VARCHAR(32) NOT NULL DEFAULT 'UNKNOWN',
     closed_time                   DATETIME(3) NULL,
     updated_time                  DATETIME(3) NOT NULL,
     first_seen                    DATETIME(3) NOT NULL,

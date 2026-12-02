@@ -1,0 +1,21 @@
+{
+  "timestamp": "2026-10-01T00:00:00Z",
+  "src_ip": "192.0.2.20",
+  "src_port": 53000,
+  "dest_ip": "198.51.100.20",
+  "dest_port": 80,
+  "kind": "transaction",
+  "transport": "tcp",
+  "connection_id": "42",
+  "transaction_sequence": "0",
+  "http_version": "HTTP/1.1",
+  "request": {
+    "verb": "GET",
+    "authority": "example.com",
+    "target": "/health"
+  },
+  "response": {
+    "status": 200,
+    "mime_type": "text/plain"
+  }
+}

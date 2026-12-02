@@ -1,0 +1,19 @@
+{
+  "timestamp": "2026-10-01T00:00:00Z",
+  "src_ip": "192.0.2.20",
+  "src_port": 53000,
+  "dest_ip": "198.51.100.20",
+  "dest_port": 80,
+  "event_type": "http",
+  "proto": "TCP",
+  "flow_id": 42,
+  "tx_id": 0,
+  "http": {
+    "protocol": "HTTP/1.1",
+    "http_method": "GET",
+    "hostname": "example.com",
+    "url": "/health",
+    "status": 200,
+    "http_content_type": "text/plain"
+  }
+}

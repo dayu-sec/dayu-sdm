@@ -372,13 +372,13 @@
     },
     {
       "wpl": "file_name",
-      "wpl_value": "CVE__2013-4123__CVE 2013-4123 __1.1.181.233.pcap",
+      "wpl_value": "CVE__2013-4123__CVE 2013-4123 __198.51.100.118.pcap",
       "wpl_type": "chars",
       "sdm_path": [
         "extensions.source_private.file_name"
       ],
       "expected_path": "extensions_obj.source_private.file_name",
-      "expected_value": "CVE__2013-4123__CVE 2013-4123 __1.1.181.233.pcap",
+      "expected_value": "CVE__2013-4123__CVE 2013-4123 __198.51.100.118.pcap",
       "status": "source_private",
       "note": "当前标准目标未确认，候选阶段保留为来源私有字段",
       "evidence": "sample_inferred"

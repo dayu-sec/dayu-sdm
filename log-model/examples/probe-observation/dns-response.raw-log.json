@@ -1,0 +1,16 @@
+{
+  "timestamp": "2026-10-01T00:00:00Z",
+  "src_ip": "198.51.100.20",
+  "src_port": 53,
+  "dest_ip": "192.0.2.20",
+  "dest_port": 53000,
+  "event_type": "dns",
+  "proto": "UDP",
+  "flow_id": 43,
+  "dns": {
+    "type": "response",
+    "tx_id": 0,
+    "id": 1200,
+    "rcode": "NOERROR"
+  }
+}

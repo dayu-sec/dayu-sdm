@@ -30,6 +30,16 @@
 | `BENIGN` | 行为无害 |
 | `FALSE_POSITIVE` | 检测误报 |
 
+### `block_status`
+
+告警级阻断结果摘要，派生口径见 [02 §3.5](02-alert-fields.md)。
+
+| 值 | 含义 |
+|---|---|
+| `BLOCKED` | 告警覆盖的全部尝试均已判定为阻断 |
+| `NOT_BLOCKED` | 至少一次尝试已明确判定为未阻断 |
+| `UNKNOWN` | 零证据、覆盖不全、单次尝试证据冲突或历史告警 |
+
 ### `resolution_reason`
 
 `TRUE_POSITIVE` / `FALSE_POSITIVE` / `SECURITY_TESTING` / `KNOWN_ISSUE` / `DUPLICATE` / `RISK_ACCEPTED`

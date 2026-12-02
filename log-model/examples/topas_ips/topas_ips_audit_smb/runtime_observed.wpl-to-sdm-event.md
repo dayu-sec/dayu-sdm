@@ -36,7 +36,7 @@
 | `host_name` | `10232-SSG` | `roles_obj.source.host.name` | `confirmed` |
 | `session_id` | `4398046511149` | `extensions_obj.source_private.session_id` | `source_private` |
 | `tree_id` | `9` | `extensions_obj.source_private.tree_id` | `source_private` |
-| `file_name` | `CVE__2013-4123__CVE 2013-4123 __1.1.181.233.pcap` | `roles_obj.target.file.name` | `confirmed` |
+| `file_name` | `CVE__2013-4123__CVE 2013-4123 __198.51.100.118.pcap` | `roles_obj.target.file.name` | `confirmed` |
 | `file_size` | `3691` | `roles_obj.target.file.size` | `confirmed` |
 | `deal_size` | `3691` | `extensions_obj.source_private.deal_size` | `source_private` |
 

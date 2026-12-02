@@ -1,33 +1,18 @@
-# suricata_http_body / runtime_observed 行为信封角色判定
+# suricata_http_body 行为角色与事实裁决
 
-句式：`203.0.113.154:58616` 向靶机 `198.51.100.130:8869` 发起一次 HTTP 请求，探针记录其**请求体**；探针无检测断言。
+`mapping_id=suricata.suricata_http_body.behavior.v4`。本版是标准目标，不代表外仓规则已上线。
 
-| 角色 | 判定 | 证据 |
-|---|---|---|
-| subject | `endpoint` `203.0.113.154:58616` | `src_ip`/`src_port` |
-| object | `endpoint` `198.51.100.130:8869` | `dest_ip`/`dest_port`（靶机 pikachu） |
-| carriers[] | `endpoint` `203.0.113.154`（`source_endpoint`） | 与 `subject` 同一实体，只作来源承载标记 |
-| observer | `device` oisf / `198.51.100.130` | 靶机本地 Suricata 探针 |
-| observation | `action=record`，无 assertion | 探针只记录流量事实，不是检测结论 |
+| 角色 | 判定与来源 |
+|---|---|
+| subject | endpoint `203.0.113.154`，来自原 src_ip / src_port |
+| object | endpoint `198.51.100.130`，来自原 dest_ip / dest_port；不因与观察者同 IP 合并身份 |
+| carriers | 空；协议与会话不是实体载体 |
+| observer | 保留原 platform/context 映射中的 device 身份，不使用接入器 instance_id 代替 |
+| observation | action=record；原 source_record evidence_refs 保留；无检测 assertion |
 
-## 迁移裁决
+行为仍是 `network / flow / http_request / observed`。
+raw `http.http_request_body_printable` / `http.http_request_body_encoding` → `facets.http.request.body` / `body_encoding`；原 WPL 名 `http_req_body` / `http_req_body_encoding` 保留于 mapping。raw `tx_id=0` → `facets.http.transaction_id="0"`。方向由 request 字段组表达，删除重复私有 body_direction。
 
-- **对标 `suricata_http`**：两者是同一次请求的两半 —— `suricata_http` 给 URL / method / 请求头，
-  本类型给**请求体**。join 键 `(src_ip, src_port, dest_ip, dest_port, tx_id)`；
-  `tx_id` 因此必须留在 `source_private`（来源流内自增、五元组复用时归零，join 需加时间窗）。
-- **`behavior` = `network` / `flow` / `http_request` / `observed`**：与 `suricata_http` 同一动作语义
-  （一次 HTTP 请求）；本类型只是多带「请求体」这一事实，不制造检测断言。
-- **请求体不进 facet**：`extensions.source_private.http_request_body`。
-  字段目录规定「完整原始报文不进 facet」，且 `facets.http.request.*` 未登记 body 叶子；
-  与 `suricata_alert` 的响应体（`extensions.source_private.http_response_body`）对称、口径一致。
-- **`http_request_body_encoding`**：`utf-8` | `base64`。body 非 UTF-8（上传二进制）时来源给 base64，
-  消费方必须先看该标记再解码；两者都随 body 一起留在 `source_private`。
-- **`proto`**：`http-body-data` 只由 libhtp 的 HTTP/1.x 解析器产生，载体必为 TCP；
-  转发器直接写 `proto=TCP`（结构性事实，不是猜测），OML 归一到 `facets.network.protocol=tcp`。
-- **不写 `facets.http.duration` / `response.status_code`**：body 事件只承载正文，状态码/时延仍在 `suricata_http` 上
-  （v3 的 `response` 方向也只多带正文与长度/截断标记，不含状态码）。
-- **上限**：受 `suricata.yaml` 的 libhtp `request-body-limit`（当前 100 KiB）截断，大上传会丢尾部。
+raw 无 flow_id，不能由文件名、端点、五元组、时间窗或采集器补造 session_id；tenant_id 也为空，因此不可关联。未报告 body_length / body_truncated，完整性未知，不能把已收正文长度冒充未截断长度。缺 method/URL/header/status/version，均不补造。
 
-`mapping_id=suricata.suricata_http_body.behavior.v3`。v3 起同一 log_type 承载两个方向
-（`source_private.body_direction=request|response`），`behavior.operation` 分别为
-`http_request` / `http_response`；本样例为 `request`。
+request/response 字段组区分 HTTP 方向；不新增方向列或将方向混入四元关联键。

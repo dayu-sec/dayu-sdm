@@ -1,0 +1,17 @@
+{
+  "timestamp": "2026-10-01T00:00:00Z",
+  "src_ip": "192.0.2.20",
+  "src_port": 53000,
+  "dest_ip": "198.51.100.20",
+  "dest_port": 80,
+  "event_type": "http_body",
+  "proto": "TCP",
+  "tx_id": 0,
+  "body_direction": "response",
+  "http": {
+    "http_response_body_printable": "ok\n",
+    "http_response_body_encoding": "utf-8",
+    "http_response_body_length": 3,
+    "http_response_body_truncated": false
+  }
+}

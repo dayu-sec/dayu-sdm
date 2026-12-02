@@ -1,0 +1,10 @@
+{
+  "synthetic": true,
+  "tenant_id": "example-tenant",
+  "observer_ip": "192.0.2.10",
+  "observer_ref_id": "device::192.0.2.10",
+  "vendor": "oisf",
+  "product": "suricata",
+  "instance_id": "example-ingest-01",
+  "log_type": "suricata_http"
+}

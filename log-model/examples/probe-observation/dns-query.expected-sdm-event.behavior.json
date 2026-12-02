@@ -1,0 +1,78 @@
+{
+  "meta": {
+    "schema_version": "2.0",
+    "tenant_id": "example-tenant",
+    "event_id": "evt-example-dns-query",
+    "occur_time": "2026-10-01T00:00:00Z",
+    "mapping_id": "probe-observation.dns-query.behavior.v1",
+    "data_source": {
+      "vendor": "oisf",
+      "product": "suricata",
+      "category": "network",
+      "instance_id": "example-ingest-01"
+    },
+    "source_record": {
+      "log_id": "log-example-dns-query",
+      "record_kind": "activity",
+      "log_type": "suricata_dns",
+      "log_name": "suricata_dns"
+    }
+  },
+  "event_kind": "behavior",
+  "behavior": {
+    "layer": "network",
+    "type": "flow",
+    "operation": "dns_query",
+    "outcome": "observed"
+  },
+  "subject": {
+    "ref_id": "endpoint::192.0.2.20",
+    "entity_type": "endpoint",
+    "endpoint": {
+      "ip": "192.0.2.20",
+      "port": 53000
+    }
+  },
+  "object": {
+    "ref_id": "endpoint::198.51.100.20",
+    "entity_type": "endpoint",
+    "endpoint": {
+      "ip": "198.51.100.20",
+      "port": 53
+    }
+  },
+  "carriers": [],
+  "facets": {
+    "network": {
+      "protocol": "udp",
+      "session_id": "43"
+    },
+    "dns": {
+      "transaction_id": "0",
+      "question": {
+        "name": "example.com",
+        "type": "A"
+      }
+    }
+  },
+  "observation": {
+    "observation_id": "obs-example-dns-query",
+    "observer": {
+      "ref_id": "device::192.0.2.10",
+      "entity_type": "device",
+      "device": {
+        "vendor": "oisf",
+        "ip": "192.0.2.10"
+      }
+    },
+    "action": "record",
+    "evidence_refs": [
+      "source_record:log-example-dns-query"
+    ]
+  },
+  "extensions": {
+    "source_private": {
+      "dns_id": 1200
+    }
+  }
+}

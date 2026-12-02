@@ -1,0 +1,17 @@
+{
+  "synthetic": true,
+  "timestamp": "2026-10-01T00:00:00Z",
+  "src_ip": "192.0.2.20",
+  "src_port": 53000,
+  "dest_ip": "198.51.100.20",
+  "dest_port": 80,
+  "transport": "tcp",
+  "request": {
+    "content_type": "application/octet-stream",
+    "observed_total_body_bytes": 1048576
+  },
+  "response": {
+    "content_type": "text/plain",
+    "observed_total_body_bytes": 0
+  }
+}

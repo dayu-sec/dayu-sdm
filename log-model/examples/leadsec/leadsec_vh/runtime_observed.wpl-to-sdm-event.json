@@ -151,13 +151,13 @@
     },
     {
       "wpl": "dsp_msg",
-      "wpl_value": "主机隔离：添加黑名单，ip为10.1.5.200 ",
+      "wpl_value": "主机隔离：添加黑名单，ip为203.0.113.206 ",
       "wpl_type": "chars",
       "sdm_path": [
         "extensions.source_private.dsp_msg"
       ],
       "expected_path": "extensions_obj.source_private.dsp_msg",
-      "expected_value": "主机隔离：添加黑名单，ip为10.1.5.200 ",
+      "expected_value": "主机隔离：添加黑名单，ip为203.0.113.206 ",
       "status": "source_private",
       "note": "当前标准目标未确认，候选阶段保留为来源私有字段",
       "evidence": "sample_inferred"

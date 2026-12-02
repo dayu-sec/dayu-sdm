@@ -1,13 +1,13 @@
 {
   "sample": "runtime_observed.expected-sdm-event.behavior.json",
-  "mapping_id": "suricata.suricata_http_body.behavior.v3",
+  "mapping_id": "suricata.suricata_http_body.behavior.v4",
   "mapping_status": "m3_behavior_candidate",
   "contract": "07-sdm-event-behavior",
-  "wpl_fields": 21,
-  "mapped": 7,
-  "source_private": 9,
+  "wpl_fields": 15,
+  "mapped": 10,
+  "source_private": 5,
   "dropped": 0,
-  "note": "来源是靶机 http-body-data(dir)+http_body_shipper.py 的转发行（同构于 fluent-bit 外包），不是 EVE；对标 suricata_http（同 (五元组,tx_id) join）。",
+  "note": "来源无关探针事实标准目标；保留原来源子类型。新增标准字段来自本夹具 raw JSON 或原映射，不代表 warp-rule 已实现或部署。事务关联只允许 tenant + observer ref + session + transaction 四项俱全；不使用五元组/采集器补造。",
   "rows": [
     {
       "wpl": "wrapper_date",
@@ -88,7 +88,7 @@
         "occur_time"
       ],
       "expected_path": "meta.occur_time",
-      "expected_value": "2026-10-09T03:10:48.368227+0000",
+      "expected_value": "2026-10-09T03:10:48.368Z",
       "status": "mapped",
       "note": "内层 timestamp",
       "evidence": "lab_target_20261009"
@@ -167,14 +167,14 @@
       "wpl": "tx_id",
       "wpl_value": 0,
       "sdm_path": [
-        "extensions",
-        "source_private",
-        "tx_id"
+        "facets",
+        "http",
+        "transaction_id"
       ],
-      "expected_path": "extensions.source_private.tx_id",
-      "expected_value": 0,
-      "status": "source_private",
-      "note": "与 suricata_http 的 join 键",
+      "expected_path": "facets.http.transaction_id",
+      "expected_value": "0",
+      "status": "mapped",
+      "note": "标准目标映射；来源字段沿用原 WPL 名或 raw JSON path，不表示外仓规则已部署。",
       "evidence": "lab_target_20261009"
     },
     {
@@ -186,7 +186,7 @@
         "protocol"
       ],
       "expected_path": "facets.network.protocol",
-      "expected_value": "TCP",
+      "expected_value": "tcp",
       "status": "mapped",
       "note": "",
       "evidence": "lab_target_20261009"
@@ -195,98 +195,30 @@
       "wpl": "http_req_body",
       "wpl_value": "username=testuser01&password=REDACTED&submit=Login",
       "sdm_path": [
-        "extensions",
-        "source_private",
-        "http_request_body"
+        "facets",
+        "http",
+        "request",
+        "body"
       ],
-      "expected_path": "extensions.source_private.http_request_body",
+      "expected_path": "facets.http.request.body",
       "expected_value": "username=testuser01&password=REDACTED&submit=Login",
-      "status": "source_private",
-      "note": "完整原始报文不进 facet（字段目录）；未登记 body 叶子",
+      "status": "mapped",
+      "note": "标准目标映射；来源字段沿用原 WPL 名或 raw JSON path，不表示外仓规则已部署。",
       "evidence": "lab_target_20261009"
     },
     {
       "wpl": "http_req_body_encoding",
       "wpl_value": "utf-8",
       "sdm_path": [
-        "extensions",
-        "source_private",
-        "http_request_body_encoding"
+        "facets",
+        "http",
+        "request",
+        "body_encoding"
       ],
-      "expected_path": "extensions.source_private.http_request_body_encoding",
+      "expected_path": "facets.http.request.body_encoding",
       "expected_value": "utf-8",
-      "status": "source_private",
-      "note": "",
-      "evidence": "lab_target_20261009"
-    },
-    {
-      "wpl": "body_direction",
-      "wpl_value": "request",
-      "sdm_path": [
-        "extensions",
-        "source_private",
-        "body_direction"
-      ],
-      "expected_path": "extensions.source_private.body_direction",
-      "expected_value": "request",
-      "status": "source_private",
-      "note": "-ts=request / -tc=response；方向与 (flow_id,tx_id) 一起构成 join 键",
-      "evidence": "lab_target_20261009"
-    },
-    {
-      "wpl": "http_resp_body",
-      "wpl_value": "",
-      "sdm_path": [
-        "extensions",
-        "source_private",
-        "http_resp_body"
-      ],
-      "expected_path": "extensions.source_private.http_resp_body",
-      "expected_value": "",
-      "status": "source_private",
-      "note": "响应体（-tc）；本样例是请求体，故为空",
-      "evidence": "lab_target_20261009"
-    },
-    {
-      "wpl": "http_resp_body_encoding",
-      "wpl_value": "",
-      "sdm_path": [
-        "extensions",
-        "source_private",
-        "http_resp_body_encoding"
-      ],
-      "expected_path": "extensions.source_private.http_resp_body_encoding",
-      "expected_value": "",
-      "status": "source_private",
-      "note": "响应体编码 utf-8|base64；本样例为空",
-      "evidence": "lab_target_20261009"
-    },
-    {
-      "wpl": "http_resp_body_length",
-      "wpl_value": "",
-      "sdm_path": [
-        "extensions",
-        "source_private",
-        "http_resp_body_length"
-      ],
-      "expected_path": "extensions.source_private.http_resp_body_length",
-      "expected_value": "",
-      "status": "source_private",
-      "note": "响应体原始字节数；本样例为空",
-      "evidence": "lab_target_20261009"
-    },
-    {
-      "wpl": "http_resp_body_truncated",
-      "wpl_value": "",
-      "sdm_path": [
-        "extensions",
-        "source_private",
-        "http_resp_body_truncated"
-      ],
-      "expected_path": "extensions.source_private.http_resp_body_truncated",
-      "expected_value": "",
-      "status": "source_private",
-      "note": "响应体是否被 32 KiB 截断；本样例为空",
+      "status": "mapped",
+      "note": "标准目标映射；来源字段沿用原 WPL 名或 raw JSON path，不表示外仓规则已部署。",
       "evidence": "lab_target_20261009"
     }
   ],
@@ -327,9 +259,9 @@
       "value": "suricata_http_body"
     },
     {
-      "source": "constant.suricata.suricata_http_body.behavior.v3",
+      "source": "constant.suricata.suricata_http_body.behavior.v4",
       "target": "meta.mapping_id",
-      "value": "suricata.suricata_http_body.behavior.v3"
+      "value": "suricata.suricata_http_body.behavior.v4"
     }
   ],
   "validation": {

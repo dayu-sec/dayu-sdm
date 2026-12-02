@@ -13,6 +13,12 @@ Does NOT invent a full catalog from scratch.
 Write path always: drop unbound leftover infos on raw_log,
 drop t_physical_column (scanned_at 不是 *_time，JDBC 绑不上 timestamptz).
 
+HTTP headers use the existing JSON base type for raw JSON strings or ordered
+name/value arrays; 2.0 bodies remain Text. --behavior-version 2.02 explicitly
+builds a candidate replacement catalog: body is JSON and body.content is Text.
+Never import that catalog while 2.0 consumers are still bound to this standard. Preserve the supplied value shape and
+duplicate headers. Consumer input capabilities are not metadata field paths.
+
 Usage:
   python3 log-model/scripts/generate_metadata_backup.py \\
     --baseline draft/metadata-backup-20260914-073225.json \\
@@ -84,7 +90,7 @@ TYPICAL_FACETS = [
     ("facets.network.protocol", "网络协议", "网络协议"),
     ("facets.network.direction", "网络方向", "网络方向"),
     ("facets.network.packet_metadata", "包级元数据", "从报文解析出的包级元数据；不承载完整原始报文"),
-    ("facets.network.session_id", "网络会话", "网络领域会话属性"),
+    ("facets.network.session_id", "网络会话", "观察者作用域内的不透明网络会话标识；不作为全局身份"),
     ("facets.network.src_ip", "源 IP", "网络侧面源地址；身份仍以角色对象为准"),
     ("facets.network.src_port", "源端口", "网络侧面源端口"),
     ("facets.process.ancestry[].ref_id", "祖先引用", "创建链进程引用"),
@@ -112,6 +118,7 @@ TYPICAL_FACETS = [
     ("facets.dns.question.name", "DNS 查询名", "DNS 查询名"),
     ("facets.dns.question.type", "DNS 查询类型", "DNS 查询类型"),
     ("facets.dns.response.code", "DNS 响应码", "DNS 响应码"),
+    ("facets.dns.transaction_id", "DNS 事务", "观察者及网络会话作用域内的事务标识；不是裸 DNS 线协议 ID"),
     ("facets.dns.header.opcode", "DNS 操作码", "DNS header opcode"),
     ("facets.dns.header.authoritative", "DNS AA", "权威应答标志"),
     ("facets.dns.header.truncated", "DNS TC", "截断标志"),
@@ -125,6 +132,20 @@ TYPICAL_FACETS = [
     ("facets.http.request.query", "HTTP 查询串", "HTTP request-target 的原始查询串，不含前导 ?；保留编码与参数顺序"),
     ("facets.http.request.referer", "HTTP Referer", "HTTP Referer"),
     ("facets.http.request.user_agent", "User-Agent", "HTTP User-Agent"),
+    ("facets.http.version", "HTTP 版本", "来源实际报告的 HTTP 版本，不由传输层推断"),
+    ("facets.http.transaction_id", "HTTP 事务", "观察者及网络会话作用域内的事务标识；数值零保留为字符串零"),
+    ("facets.http.request.content_type", "请求内容类型", "来源明确报告的请求 Content-Type"),
+    ("facets.http.request.headers", "HTTP 请求头", "JSON 值：非空原始字符串或有序非空 name/value 数组，保留重复头和顺序；敏感字段按权限展示"),
+    ("facets.http.request.body", "HTTP 请求体", "已提取的请求正文；最多 32768 解码后字节，不是整包"),
+    ("facets.http.request.body_encoding", "请求体编码", "utf-8 或 base64；有正文时必填，不能按外观猜测"),
+    ("facets.http.request.body_truncated", "请求体截断", "须有 body；true 为截断、false 为确认完整，省略为未知；未留存不等于截断"),
+    ("facets.http.request.body_length", "请求体原始长度", "来源确认的未截断正文原始字节总长，可无 body 独立保留；不是字符数、保留长度或未经确认的 Content-Length 声明值"),
+    ("facets.http.response.content_type", "响应内容类型", "来源明确报告的响应 Content-Type，不与请求互填"),
+    ("facets.http.response.headers", "HTTP 响应头", "JSON 值：非空原始字符串或有序非空 name/value 数组，保留重复头和顺序；敏感字段按权限展示"),
+    ("facets.http.response.body", "HTTP 响应体", "已提取的响应正文；最多 32768 解码后字节，不是整包"),
+    ("facets.http.response.body_encoding", "响应体编码", "utf-8 或 base64；有正文时必填，不能按外观猜测"),
+    ("facets.http.response.body_truncated", "响应体截断", "须有 body；true 为截断、false 为确认完整，省略为未知；未留存不等于截断"),
+    ("facets.http.response.body_length", "响应体原始长度", "来源确认的未截断正文原始字节总长，可无 body 独立保留；不是字符数、保留长度或未经确认的 Content-Length 声明值"),
     ("facets.http.response.status_code", "HTTP 状态码", "HTTP 响应状态码"),
     ("facets.email.recipients[]", "邮件收件人", "邮件收件人"),
     ("facets.email.attachments[]", "邮件附件", "邮件附件"),
@@ -148,7 +169,7 @@ ENVELOPE_LEAVES = [
     ("meta.data_source.instance_id", "采集实例", "接入实例标识；仅采集器/连接器，不表示观察者"),
     ("meta.source_record.log_id", "来源日志编号", "来源日志编号"),
     ("meta.source_record.record_kind", "记录种类", "来源记录分类或兼容路由值"),
-    ("meta.source_record.log_type", "日志类型", "来源日志类型"),
+    ("meta.source_record.log_type", "来源日志类型", "来源日志子类型；不是跨产品事实分类，通用检测按标准事实准入"),
     ("meta.source_record.log_level", "原始日志等级", "原始日志等级；不等同于观察断言严重度"),
     ("meta.source_record.log_name", "日志名称", "来源日志名称"),
     ("meta.source_record.raw_ref", "原文引用", "原始日志回查引用"),
@@ -268,8 +289,36 @@ def path_leaf(path: str) -> str:
     return path.replace("[]", "").rsplit(".", 1)[-1]
 
 
-def infer_base(path: str) -> str:
+def protocol_v2_02_fields() -> list[dict]:
+    schema = ROOT / "log-model/docs/main/08-sdm-event-behavior.v2.02.schema.json"
+    return json.loads(schema.read_text(encoding="utf-8"))["x-sdm-protocol-fields"]
+
+
+def facet_fields(schema_version: str = "2.0") -> list[tuple[str, str, str]]:
+    if schema_version == "2.0":
+        return TYPICAL_FACETS
+    if schema_version != "2.02":
+        raise ValueError("unsupported behavior schema version")
+    return ([row for row in TYPICAL_FACETS if not row[0].startswith("facets.http.")]
+            + [(row["path"], row["cname"], row["description"]) for row in protocol_v2_02_fields()])
+
+
+def infer_base(path: str, schema_version: str = "2.0") -> str:
+    if schema_version == "2.02":
+        for row in protocol_v2_02_fields():
+            if row["path"] == path:
+                return row["base"]
     leaf = path_leaf(path)
+    if path.startswith(("facets.http.request.", "facets.http.response.")):
+        if leaf == "body_truncated":
+            return "Boolean"
+        if leaf == "body_length":
+            return "Bigint"
+        if leaf == "headers":
+            # JSON 基础类型保留字符串/数组双形态，不 stringify 或丢弃重复头。
+            return "JSON"
+        if leaf == "body":
+            return "Text"
     if path == "facets.file.accessed_time":
         return "Datetime"
     if (path in ("facets.process.syscall.number", "facets.process.syscall.return_value") or
@@ -292,7 +341,7 @@ def infer_base(path: str) -> str:
     return "String"
 
 
-def path_tags(path: str) -> list[str]:
+def path_tags(path: str, schema_version: str = "2.0") -> list[str]:
     tags: list[str] = []
     if path.startswith("subject."):
         tags += ["SUBJECT", "SOURCE"]
@@ -323,7 +372,7 @@ def path_tags(path: str) -> list[str]:
         tags += ["IP"]
     if ".user." in path or path.endswith(".user") or ".account." in path:
         tags += ["USER"]
-    if infer_base(path) != "JSON":
+    if infer_base(path, schema_version) != "JSON":
         tags += ["SEARCHABLE"]
         if leaf in ("name", "path", "title", "message", "product", "log_name"):
             tags += ["FUZZY"]
@@ -336,8 +385,8 @@ def path_tags(path: str) -> list[str]:
     return out or ["SEARCHABLE"]
 
 
-def logical_fields() -> list[dict]:
-    """07 信封叶子 + object-fields 按槽位展开 + 字段目录/样例 facet。"""
+def logical_fields(schema_version: str = "2.0") -> list[dict]:
+    """按版本选取协议字段；共有信封与 object-fields 按槽位展开，不混用两版 body。"""
     rows: list[dict] = []
     seen: set[str] = set()
 
@@ -345,13 +394,13 @@ def logical_fields() -> list[dict]:
         if path in seen:
             return
         seen.add(path)
-        base = infer_base(path)
+        base = infer_base(path, schema_version)
         rows.append({
             "path": path,
             "cname": cname,
             "description": description,
             "base": base,
-            "tags": path_tags(path),
+            "tags": path_tags(path, schema_version),
             "nullable": path not in REQUIRED_PATHS,
             "pri_key": path in PK_PATHS,
             "time_field": path_leaf(path) in ("occur_time", "ingest_time", "parse_time"),
@@ -364,7 +413,7 @@ def logical_fields() -> list[dict]:
 
     for path, cname, desc in ENVELOPE_LEAVES:
         add(path, cname, desc)
-    for path, cname, desc in TYPICAL_FACETS:
+    for path, cname, desc in facet_fields(schema_version):
         add(path, cname, desc)
 
     spec = json.loads(OBJECT_FIELDS.read_text(encoding="utf-8"))
@@ -707,7 +756,7 @@ def drop_legacy_hybrid_event(tables: dict) -> dict:
     }
 
 
-def upsert_behavior_physical(backup: dict, ddl: Path) -> dict:
+def upsert_behavior_physical(backup: dict, ddl: Path, schema_version: str = "2.0") -> dict:
     """031 39 columns as DAM; VARIANT internals as shapes; topic bind to behavior standard."""
     tables = backup["tables"]
     now = now_iso()
@@ -788,7 +837,7 @@ def upsert_behavior_physical(backup: dict, ddl: Path) -> dict:
         })
 
     shape_specs: list[tuple[str, str, str | None]] = []
-    for path, cname, _desc in TYPICAL_FACETS:
+    for path, cname, _desc in facet_fields(schema_version):
         shape_specs.append(("facets", path, path))
     for path in (
         "extensions.source_private", "extensions.profiles", "extensions.enrichments",
@@ -918,14 +967,14 @@ def ensure_agency_tags(tables: dict, now: str) -> None:
         })
 
 
-def upsert_behavior(backup: dict, ddl: Path | None = None) -> dict:
-    """Insert/replace sdm_event_behavior as logical search fields (07 + object-fields).
+def upsert_behavior(backup: dict, ddl: Path | None = None, schema_version: str = "2.0") -> dict:
+    """生成单一版本的行为逻辑目录；2.02 是待切换评审的替换候选。
 
-    Does not write t_dam_meta / t_dam_column_shape. 07 paths are not physical columns.
+    不在这里写 DAM/shape，逻辑路径不是物理列；默认仍生成 2.0。
     """
     del ddl
     tables = backup["tables"]
-    fields = logical_fields()
+    fields = logical_fields(schema_version)
     now = now_iso()
     ensure_agency_tags(tables, now)
     types = {r["code"]: r["id"] for r in tables["t_data_business_type_base"]}
@@ -962,7 +1011,7 @@ def upsert_behavior(backup: dict, ddl: Path | None = None) -> dict:
     tables["t_data_standard"].append({
         "id": std_id,
         "name": "行为事件",
-        "description": "sdm_event_behavior 逻辑信封字段（2.0；07 + object-fields）。无物理表，不写 DAM。",
+        "description": f"sdm_event_behavior 逻辑信封字段（{schema_version}；{'07' if schema_version == '2.0' else '08 候选，须先评审切换'} + object-fields）。无物理表，不写 DAM。",
         "pid": parent["id"],
         "is_leaf": True,
         "code": "sdm2_log_sdm_event_behavior",
@@ -1035,7 +1084,7 @@ def upsert_behavior(backup: dict, ddl: Path | None = None) -> dict:
         "id": stable_id("ver:sdm_event_behavior"),
         "data_standard_id": std_id,
         "version_hash": digest,
-        "version": "2.0",
+        "version": schema_version,
         "update_time": now,
         "create_user": "sdm2-generate_metadata_backup",
     })
@@ -1076,8 +1125,12 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--fix-operators", action="store_true")
     ap.add_argument("--upsert-behavior", action="store_true",
                     help="刷新行为事件逻辑字段 + 031 DAM；去掉冻结 sdm_event")
+    ap.add_argument("--behavior-version", choices=("2.0", "2.02"), default="2.0",
+                    help="显式选择替换目录的版本；2.02 是迁移候选，不与 2.0 混表或自动导入")
     ap.add_argument("--validate-only", action="store_true")
     args = ap.parse_args(argv[1:])
+    if args.behavior_version == "2.02" and not (args.upsert_behavior or args.validate_only):
+        ap.error("--behavior-version 2.02 requires --upsert-behavior")
 
     backup = json.loads(Path(args.baseline).read_text(encoding="utf-8"))
     before = validate(backup)
@@ -1093,11 +1146,11 @@ def main(argv: list[str]) -> int:
         print(f"fixed operator JSON on {n} base types")
 
     if args.upsert_behavior:
-        stats = upsert_behavior(backup, Path(args.ddl))
+        stats = upsert_behavior(backup, Path(args.ddl), args.behavior_version)
         print(f"upserted sdm_event_behavior logical: {stats}")
         dropped = drop_legacy_hybrid_event(backup["tables"])
         print(f"dropped legacy sdm_event: {json.dumps(dropped, ensure_ascii=False)}")
-        phys = upsert_behavior_physical(backup, Path(args.ddl))
+        phys = upsert_behavior_physical(backup, Path(args.ddl), args.behavior_version)
         print(f"upserted sdm_event_behavior DAM: {json.dumps(phys, ensure_ascii=False)}")
 
 

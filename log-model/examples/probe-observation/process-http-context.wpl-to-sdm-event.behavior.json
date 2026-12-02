@@ -1,0 +1,189 @@
+{
+  "sample": "process-http-context.expected-sdm-event.behavior.json",
+  "mapping_id": "probe-observation.process-http-context.behavior.v1",
+  "mapping_status": "synthetic_standard_target",
+  "contract": "07-sdm-event-behavior",
+  "note": "公开安全合成标准目标，不是现场日志、真实凭证、外仓适配或部署证明。平台身份来自同名前缀 platform-context.json；正文编码、原长和截断均为合成来源明确事实。原始事件不被消费者资格修改。",
+  "wpl_fields": 9,
+  "mapped": 9,
+  "source_private": 0,
+  "dropped": 0,
+  "rows": [
+    {
+      "wpl": "process.guid",
+      "wpl_value": "example-worker-1",
+      "sdm_path": [
+        "subject",
+        "process",
+        "guid"
+      ],
+      "expected_path": "subject.process.guid",
+      "expected_value": "example-worker-1",
+      "status": "mapped",
+      "note": "合成 raw JSON path；非已部署 WPL 字段",
+      "evidence": "process-http-context.raw-log.json"
+    },
+    {
+      "wpl": "process.name",
+      "wpl_value": "example-worker",
+      "sdm_path": [
+        "subject",
+        "process",
+        "name"
+      ],
+      "expected_path": "subject.process.name",
+      "expected_value": "example-worker",
+      "status": "mapped",
+      "note": "合成 raw JSON path；非已部署 WPL 字段",
+      "evidence": "process-http-context.raw-log.json"
+    },
+    {
+      "wpl": "process.command_line",
+      "wpl_value": "/opt/example/worker --read-example",
+      "sdm_path": [
+        "subject",
+        "process",
+        "command_line"
+      ],
+      "expected_path": "subject.process.command_line",
+      "expected_value": "/opt/example/worker --read-example",
+      "status": "mapped",
+      "note": "合成 raw JSON path；非已部署 WPL 字段",
+      "evidence": "process-http-context.raw-log.json"
+    },
+    {
+      "wpl": "process.image_path",
+      "wpl_value": "/opt/example/worker",
+      "sdm_path": [
+        "subject",
+        "process",
+        "file",
+        "path"
+      ],
+      "expected_path": "subject.process.file.path",
+      "expected_value": "/opt/example/worker",
+      "status": "mapped",
+      "note": "合成 raw JSON path；非已部署 WPL 字段",
+      "evidence": "process-http-context.raw-log.json"
+    },
+    {
+      "wpl": "http.response_headers",
+      "wpl_value": "Content-Type: text/plain\r\nX-Example: synthetic\r\n",
+      "sdm_path": [
+        "facets",
+        "http",
+        "response",
+        "headers"
+      ],
+      "expected_path": "facets.http.response.headers",
+      "expected_value": "Content-Type: text/plain\r\nX-Example: synthetic\r\n",
+      "status": "mapped",
+      "note": "合成 raw JSON path；非已部署 WPL 字段",
+      "evidence": "process-http-context.raw-log.json"
+    },
+    {
+      "wpl": "http.response_body",
+      "wpl_value": "b2sK",
+      "sdm_path": [
+        "facets",
+        "http",
+        "response",
+        "body"
+      ],
+      "expected_path": "facets.http.response.body",
+      "expected_value": "b2sK",
+      "status": "mapped",
+      "note": "合成 raw JSON path；非已部署 WPL 字段",
+      "evidence": "process-http-context.raw-log.json"
+    },
+    {
+      "wpl": "http.response_body_encoding",
+      "wpl_value": "base64",
+      "sdm_path": [
+        "facets",
+        "http",
+        "response",
+        "body_encoding"
+      ],
+      "expected_path": "facets.http.response.body_encoding",
+      "expected_value": "base64",
+      "status": "mapped",
+      "note": "合成 raw JSON path；非已部署 WPL 字段",
+      "evidence": "process-http-context.raw-log.json"
+    },
+    {
+      "wpl": "http.original_response_bytes",
+      "wpl_value": 3,
+      "sdm_path": [
+        "facets",
+        "http",
+        "response",
+        "body_length"
+      ],
+      "expected_path": "facets.http.response.body_length",
+      "expected_value": 3,
+      "status": "mapped",
+      "note": "合成 raw JSON path；非已部署 WPL 字段",
+      "evidence": "process-http-context.raw-log.json"
+    },
+    {
+      "wpl": "http.response_body_truncated",
+      "wpl_value": false,
+      "sdm_path": [
+        "facets",
+        "http",
+        "response",
+        "body_truncated"
+      ],
+      "expected_path": "facets.http.response.body_truncated",
+      "expected_value": false,
+      "status": "mapped",
+      "note": "合成 raw JSON path；非已部署 WPL 字段",
+      "evidence": "process-http-context.raw-log.json"
+    }
+  ],
+  "writer_rules": [
+    {
+      "source": "constant",
+      "target": "event_kind",
+      "value": "behavior"
+    },
+    {
+      "source": "constant",
+      "target": "meta.mapping_id",
+      "value": "probe-observation.process-http-context.behavior.v1"
+    },
+    {
+      "source": "constant",
+      "target": "behavior.layer",
+      "value": "system"
+    },
+    {
+      "source": "constant",
+      "target": "behavior.type",
+      "value": "appear"
+    },
+    {
+      "source": "constant",
+      "target": "behavior.operation",
+      "value": "execute"
+    },
+    {
+      "source": "constant",
+      "target": "behavior.outcome",
+      "value": "observed"
+    },
+    {
+      "source": "constant",
+      "target": "observation.action",
+      "value": "record"
+    }
+  ],
+  "validation": {
+    "logical_schema": "passed",
+    "semantic_review": "candidate",
+    "physical_registry": "not_run",
+    "projection_consistency": "not_run",
+    "mapping_manifest": "not_run"
+  }
+}

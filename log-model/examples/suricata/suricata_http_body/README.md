@@ -1,41 +1,22 @@
-# suricata / suricata_http_body SDM2 样例
+# suricata_http_body：来源无关探针事实标准目标
 
-事件事实：探针记录靶机 pikachu（8869）上一次 POST 的**请求体**：
-`203.0.113.154:58616 → 198.51.100.130:8869`，`tx_id=0`，正文 `username=testuser01&password=REDACTED&submit=Login`。
+本目录保留现场来源证据，`runtime_observed.raw-log.json` 不变；expected behavior 是新的**标准目标**，不是当前 warp-rule 输出快照。
+`mapping_id=suricata.suricata_http_body.behavior.v4`，`meta.schema_version=2.0`；log_type 仍为 `suricata_http_body`。
+标准目标变化不代表外仓 WPL/OML 已实现、部署或切流。2026-10-23 主 validator（含映射目标一致性）通过，logical_schema=passed；人工语义评审保留 candidate，外仓映射、物理注册表与投影验收未运行。
 
-样本：LAB-TARGET-01（`198.51.100.130`）2026-10-09。来源**不是 EVE**，而是靶机
-`http-body-data`（dir 模式）的 `-ts.data` 经 `cloud-sec/collect/suricata/http_body_shipper.py`
-转出的行；外层包装与 fluent-bit 一致（`app_name=suricata`），夹具 `runtime_observed.raw-log.json`
-写的是**内层**记录（对比 `suricata_dns` 等 EVE 样例的外包未写入）。
+## 事实与来源
 
-- 主体/客体：通信四元组 endpoint（`src_ip`→`dest_ip`，方向 `L2L`）
-- 观察者：`device` vendor=`oisf` ip=`198.51.100.130`（靶机本地 Suricata 探针）
-- 采集器：`meta.data_source.instance_id=198.51.100.130`（wparse `wp_src_ip` = TCP 对端 IP）；离线 file 源夹具无对端 IP，故样例按线上取值填写
-- 状态：`m3_behavior_candidate`，**未**写入切流 allowlist
-- 无 interim 物理五层 expected（直接行为信封）
-- **WPL/OML 已写**（`warp-rule/models/{wpl,oml}/suricata/`），已在 145 的 0.26 引擎用本样例跑通：
-  `wpadm check --only-fail` 零失败、`wparse batch` 出 3 条 `suricata_http_body` / 2 条 `suricata_alert`（无回归）、`miss=0`、`raw_log` 双路 5 条
+协议解析后的 HTTP 请求正文。公共输入只看 `event_kind=behavior`、`network / flow`、operation 和实际标准 facet，不看产品名、标题或私有字段。
+本样例可提供：HTTP request（正文可用且编码为 utf-8）。
 
-`mapping_id=suricata.suricata_http_body.behavior.v3`。对标 `suricata_http`
-—— 同一次 HTTP 事务的另一半（URL / method / 报文头），按 `(flow_id, tx_id)` 关联
-（`flow_id` 由采集侧从 `eve.json` 的 `http` 事件补入；缺失时退回四元组 + `tx_id`）。
+raw `http.http_request_body_printable` / `http.http_request_body_encoding` → `facets.http.request.body` / `body_encoding`；原 WPL 名 `http_req_body` / `http_req_body_encoding` 保留于 mapping。raw `tx_id=0` → `facets.http.transaction_id="0"`。方向由 request 字段组表达，删除重复私有 body_direction。
 
-**请求/响应共用同一 log_type（v3 起）**：`suricata_http_body` 不再只承载请求体。
-`body_direction` 区分方向，`behavior.operation` 随之为 `http_request` / `http_response`：
+只移除已经进入标准位置的同事实私有副本；来源类型、接口、封装、采集上下文及未标准化事实仍保留。原 mapping 的外包层/平台信息仍是原来源，不伪装成 raw 内层字段。
 
-| `body_direction` | 来源 | 正文字段 |
-|---|---|---|
-| `request`（默认，v2 历史记录按此处理） | `-ts.data`（to-server） | `http_request_body` / `…_encoding` |
-| `response` | `-tc.data`（to-client） | `http_response_body` / `…_encoding` / `…_length`（原始字节数）/ `…_truncated` |
+## 缺失与关联边界
 
-- 一次事务最多两条 body 事件（每方向一条），join 必须带方向，否则同一 `(flow_id, tx_id)` 会命中两行；
-- 响应体由采集侧按 32 KiB 截断（`--max-response-bytes`），`…_length` 与 `…_truncated` 一起看；
-- 本样例集仍是**请求体**样本（`body_direction=request`），响应体样例待靶机实测后补。
+raw 无 flow_id，不能由文件名、端点、五元组、时间窗或采集器补造 session_id；tenant_id 也为空，因此不可关联。未报告 body_length / body_truncated，完整性未知，不能把已收正文长度冒充未截断长度。缺 method/URL/header/status/version，均不补造。
 
-> ⚠️ **请求体位置**：`extensions.source_private.http_request_body`（+ `…_encoding`），不是 facet。
-> 依据：字段目录明确「完整原始报文不进 facet：用 `meta.source_record.raw_ref` 或
-> `observation.evidence_refs[]`」，且 `facets.http.request.*` 没有登记 body 叶子。
-> 这与 `suricata_alert` 的响应体处理（`extensions.source_private.http_response_body`）对称。
->
-> 已知不一致（待评审收敛，不在本次范围）：现有 `suricata_alert`（`warp-rule` `8bb278a`，2026-09-28）
-> 把请求体写进 `facets.http.request.body`，与上述口径冲突。
+事务键仅可在 tenant_id、observation.observer.ref_id、facets.network.session_id、协议 transaction_id 四个非空字符串俱全时构造，按观察者隔离；接入器 instance_id 不等于观察者，不能跨探针合并。数值来源 ID 按不偏移、不散列的十进制字符串规范化，包含零。
+
+跨来源规则使用相同标准事实，不依赖来源 log_type；公开合成对照见 `../../probe-observation/`。正文是协议解析后的可选内容，不是完整报文；raw / evidence 仍为原始证据权威。正文须按编码、ACL 和遮罩处理，不直接解码展示；base64 不直接作为明文搜索输入。

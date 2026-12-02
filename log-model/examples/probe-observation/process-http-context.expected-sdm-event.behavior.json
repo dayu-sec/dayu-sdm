@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "schema_version": "2.0",
+    "tenant_id": "example-tenant",
+    "event_id": "evt-example-process-http-context",
+    "occur_time": "2026-10-01T00:00:00Z",
+    "mapping_id": "probe-observation.process-http-context.behavior.v1",
+    "data_source": {
+      "vendor": "example",
+      "product": "reference-probe",
+      "category": "system",
+      "instance_id": "example-ingest-01"
+    },
+    "source_record": {
+      "log_id": "log-example-process-http-context",
+      "record_kind": "activity",
+      "log_type": "reference_process_http_context",
+      "log_name": "reference_process_http_context"
+    }
+  },
+  "event_kind": "behavior",
+  "behavior": {
+    "layer": "system",
+    "type": "appear",
+    "operation": "execute",
+    "outcome": "observed"
+  },
+  "subject": {
+    "ref_id": "process::example-worker-1",
+    "entity_type": "process",
+    "process": {
+      "guid": "example-worker-1",
+      "name": "example-worker",
+      "command_line": "/opt/example/worker --read-example",
+      "file": {
+        "path": "/opt/example/worker"
+      }
+    }
+  },
+  "object": null,
+  "carriers": [],
+  "facets": {
+    "http": {
+      "response": {
+        "headers": "Content-Type: text/plain\r\nX-Example: synthetic\r\n",
+        "body": "b2sK",
+        "body_encoding": "base64",
+        "body_length": 3,
+        "body_truncated": false
+      }
+    }
+  },
+  "observation": {
+    "observation_id": "obs-example-process-http-context",
+    "observer": {
+      "ref_id": "device::192.0.2.30",
+      "entity_type": "device",
+      "device": {
+        "vendor": "example",
+        "ip": "192.0.2.30"
+      }
+    },
+    "action": "record",
+    "evidence_refs": [
+      "source_record:log-example-process-http-context"
+    ]
+  }
+}

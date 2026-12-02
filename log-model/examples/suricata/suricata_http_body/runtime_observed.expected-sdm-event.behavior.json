@@ -4,7 +4,7 @@
     "tenant_id": "",
     "event_id": "evt-9183e584d99990ce1d12f48bb703454d92fae81fda615041a0690126255f46f3",
     "occur_time": "2026-10-09T03:10:48.368Z",
-    "mapping_id": "suricata.suricata_http_body.behavior.v3",
+    "mapping_id": "suricata.suricata_http_body.behavior.v4",
     "data_source": {
       "vendor": "oisf",
       "product": "suricata",
@@ -68,6 +68,13 @@
     "network": {
       "direction": "L2L",
       "protocol": "tcp"
+    },
+    "http": {
+      "transaction_id": "0",
+      "request": {
+        "body": "username=testuser01&password=REDACTED&submit=Login",
+        "body_encoding": "utf-8"
+      }
     }
   },
   "observation": {
@@ -87,14 +94,10 @@
   },
   "extensions": {
     "source_private": {
-      "body_direction": "request",
       "event_type": "http_body",
-      "http_request_body": "username=testuser01&password=REDACTED&submit=Login",
-      "http_request_body_encoding": "utf-8",
       "log_source_path": "/opt/suricata/logs/http/203.0.113.154_58616-198.51.100.130_8869-0-ts.data",
       "observer_host": "lab-target-01",
       "observer_product_source": "suricata",
-      "tx_id": 0,
       "wrapper_date": "2026-10-09 03:11:03"
     }
   }

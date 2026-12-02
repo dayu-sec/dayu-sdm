@@ -53,6 +53,29 @@ class FieldCoverageTests(unittest.TestCase):
         paths = {p["path"] for d in build_pages.facet_domains() for p in d["paths"]}
         self.assertTrue({"facets.http.request.path", "facets.http.request.query"} <= paths)
 
+    def test_http_body_length_can_be_documented_without_body(self):
+        fields = {p["path"]: p["meaning"] for d in build_pages.facet_domains() for p in d["paths"]}
+        for direction in ("request", "response"):
+            meaning = fields[f"facets.http.{direction}.body_length"]
+            self.assertIn("独立存在", meaning)
+            self.assertIn("Content-Length", meaning)
+            self.assertIn("来源确认", meaning)
+
+    def test_v2_02_protocol_fields_are_separate_from_current_catalog(self):
+        candidate = build_pages.protocol_model_v2_02()
+        self.assertEqual(candidate["version"], "2.02")
+        self.assertEqual(candidate["status"], "candidate")
+        fields = {row["path"]: row for row in candidate["fields"]}
+        self.assertEqual(fields["facets.http.request.body"]["base"], "JSON")
+        self.assertEqual(fields["facets.http.request.body.content"]["base"], "Text")
+        self.assertEqual(fields["facets.http.request.body.representation"]["base"], "String")
+        self.assertIn("parser_output", fields["facets.http.response.body.representation"]["description"])
+        self.assertIn("facets.network.encapsulation[].source.ip", fields)
+        self.assertIn("facets.network.capture.packet_source", fields)
+        current = {row["path"] for domain in build_pages.facet_domains() for row in domain["paths"]}
+        self.assertIn("facets.http.request.body_length", current)
+        self.assertNotIn("facets.http.request.body.original_bytes", current)
+
     def test_cwp_activity_extensions_are_visible(self):
         paths = {p["path"] for d in build_pages.facet_domains() for p in d["paths"]}
         self.assertIn("facets.file.accessed_time", paths)
@@ -71,6 +94,21 @@ class FieldCoverageTests(unittest.TestCase):
         paths = {p["path"] for d in build_pages.facet_domains() for p in d["paths"]}
         self.assertTrue({"facets.dns.answers[]." + leaf for leaf in
                          ("name", "type", "class", "ttl")} <= paths)
+
+    def test_runtime_standard_tables_and_enums(self):
+        rt = build_pages.runtime_data()
+        app_names = [c["name"] for c in rt["app"]["cols"]]
+        infra_names = [c["name"] for c in rt["infra"]["cols"]]
+        self.assertEqual(len(app_names), 22)
+        self.assertEqual(len(infra_names), 29)
+        self.assertEqual(app_names[:3], ["tenant_id", "occur_time", "raw_id"])
+        self.assertEqual(infra_names[:3], ["tenant_id", "occur_time", "raw_id"])
+        self.assertIn("instance_id", app_names)
+        self.assertNotIn("pod_name", app_names)
+        self.assertIn("service_name", infra_names)
+        self.assertIn("extra", infra_names)
+        self.assertGreaterEqual(len(rt["app"]["samples"]), 2)
+        self.assertGreaterEqual(len(rt["infra"]["samples"]), 2)
 
 
 if __name__ == "__main__":

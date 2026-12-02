@@ -1,0 +1,2 @@
+ALTER TABLE sdm_alert
+    ADD COLUMN block_status VARCHAR(32) NOT NULL DEFAULT 'UNKNOWN';

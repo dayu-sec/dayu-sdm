@@ -1,0 +1,60 @@
+{
+  "meta": {
+    "schema_version": "2.0",
+    "tenant_id": "example-tenant",
+    "event_id": "evt-example-file-http-context",
+    "occur_time": "2026-10-01T00:00:00Z",
+    "mapping_id": "probe-observation.file-http-context.behavior.v1",
+    "data_source": {
+      "vendor": "example",
+      "product": "reference-probe",
+      "category": "system",
+      "instance_id": "example-ingest-01"
+    },
+    "source_record": {
+      "log_id": "log-example-file-http-context",
+      "record_kind": "activity",
+      "log_type": "reference_file_http_context",
+      "log_name": "reference_file_http_context"
+    }
+  },
+  "event_kind": "behavior",
+  "behavior": {
+    "layer": "application",
+    "type": "read",
+    "operation": "open",
+    "outcome": "observed"
+  },
+  "subject": null,
+  "object": {
+    "ref_id": "file::/srv/example/report.txt",
+    "entity_type": "file",
+    "file": {
+      "path": "/srv/example/report.txt"
+    }
+  },
+  "carriers": [],
+  "facets": {
+    "http": {
+      "request": {
+        "method": "GET",
+        "path": "/reports/example"
+      }
+    }
+  },
+  "observation": {
+    "observation_id": "obs-example-file-http-context",
+    "observer": {
+      "ref_id": "device::192.0.2.30",
+      "entity_type": "device",
+      "device": {
+        "vendor": "example",
+        "ip": "192.0.2.30"
+      }
+    },
+    "action": "record",
+    "evidence_refs": [
+      "source_record:log-example-file-http-context"
+    ]
+  }
+}

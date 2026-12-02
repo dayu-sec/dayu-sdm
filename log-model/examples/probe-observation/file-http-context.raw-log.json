@@ -1,0 +1,10 @@
+{
+  "timestamp": "2026-10-01T00:00:00Z",
+  "file": {
+    "path": "/srv/example/report.txt"
+  },
+  "http": {
+    "method": "GET",
+    "target_path": "/reports/example"
+  }
+}

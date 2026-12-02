@@ -2,6 +2,114 @@
   "version": 1,
   "entries": [
     {
+      "date": "2026-12-02",
+      "domain": "运行日志",
+      "version": "运行日志标准 v2.0 / v1.0（预览版）",
+      "type": "标准发布",
+      "title": "发布 runtime_log.app_log（v2.0）与 runtime_log.infra_log（v1.0）双表标准",
+      "desc": "将原强绑定 K8s 且混装应用与组件的 log_record 拆分为两张独立运行日志表：app_log 采用 deploy_mode / source_type / log_domain 三正交维度与 instance_id / seq / log_source，统一兼容容器、非容器与统一收集日志；infra_log 专责数据库、缓存、MQ、网关（含 Nginx 全量访问与错误）等基础软件组件，区分 server_error 与 query_error，两表共享 17 列公共底座与统一 extra 嵌套口袋。",
+      "impact": "新增 app-log / infra-log JSON Schema、020/021/030/031 Doris DDL 与 Routine Load 及独立 Kafka Topic；不影响安全行为域 sdm_event_behavior 与 prod-apply.manifest",
+      "links": [
+        [
+          "log-record/docs/app-log.md",
+          "app_log 设计文档"
+        ],
+        [
+          "log-record/docs/infra-log.md",
+          "infra_log 设计文档"
+        ],
+        [
+          "log-record/docs/v2-enums.md",
+          "枚举闭集"
+        ],
+        [
+          "log-record/schema/020_app_log.sql",
+          "020 app_log DDL"
+        ],
+        [
+          "log-record/schema/030_infra_log.sql",
+          "030 infra_log DDL"
+        ]
+      ]
+    },
+    {
+      "date": "2026-11-18",
+      "domain": "告警",
+      "type": "字段新增",
+      "title": "sdm_alert 新增 block_status 三态阻断结果",
+      "desc": "告警此前只有研判结论与流转状态，来源的阻断结论只能留在 extensions 原文里，无法做列表排序或筛选。新增闭集三态：告警覆盖的全部尝试都有阻断证据为 BLOCKED，任一次明确未阻断为 NOT_BLOCKED，证据缺失、覆盖不全或互相冲突为 UNKNOWN。由告警写入服务从证据统一派生，规则与接入映射不填写；协议层拒绝（HTTP 403、连接被拒）不构成阻断证据。",
+      "impact": "sdm_alert 增加必填列 block_status（默认 UNKNOWN）；010 DDL 与 028 Routine Load 同步；存量表按 v0.1.8 迁移补列，历史行落 UNKNOWN，不回填、不默认成 NOT_BLOCKED",
+      "links": [
+        [
+          "alert-model/schema/010_sdm_alert.sql",
+          "010 DDL"
+        ],
+        [
+          "alert-model/docs/02-alert-fields.md",
+          "02 §3.5 派生口径"
+        ],
+        [
+          "alert-model/docs/05-enums.md",
+          "05 枚举"
+        ],
+        [
+          "log-model/schema/028_routine_load_sdm_alert.sql",
+          "028 Routine Load"
+        ],
+        [
+          "log-model/schema/migrations/v0.1.8__20261118000000_add_alert_block_status.sql",
+          "v0.1.8 迁移"
+        ]
+      ],
+      "version": "0.2.0"
+    },
+    {
+      "date": "2026-10-23",
+      "domain": "日志",
+      "type": "规范补全",
+      "title": "探针消费者输入按有效事实独立授予，HTTP 上下文与主行为分轨",
+      "desc": "消费者输入可重叠，新增 HTTP 上下文、分方向正文、认证、进程执行、文件活动和来源断言资格；不全局强制 network/flow，原 HTTP/DNS/网络流保留各自事实语义。application/read 等主行为带 HTTP 上下文不改写为网络流。严格 check_probe_extensions 仍报告完整错误，probe_inputs 不因空 query、坏 body/version 丢掉其它有效事实；协议事务关联只依赖租户、真实观察者、网络会话、事务四字段自身有效。headers 支持非空原始字符串或保留重复项和顺序的有序 name/value 数组，metadata 基础类型登记为 JSON，body 保持 Text。",
+      "impact": "信封仍为 2.0，无新增事件根、闭集或兼容类型别名；正文每方向 32768 解码后字节上限不变。补公开安全合成认证、进程、文件、来源断言带 HTTP 上下文目标及逐字段映射，使用各自新 mapping_id，不声称真实适配、规则或外仓已部署。本条不记录未运行的检查结果。",
+      "links": [
+        [
+          "docs/SDM事件模型逻辑契约字段目录.md",
+          "独立事实输入与严格验收"
+        ],
+        [
+          "log-model/examples/probe-observation/README.md",
+          "公开安全合成目标"
+        ],
+        [
+          "log-model/scripts/validate_probe_observation.py",
+          "消费者资格与关联接口"
+        ]
+      ],
+      "version": "2.0"
+    },
+    {
+      "date": "2026-10-23",
+      "domain": "日志",
+      "type": "规范补全",
+      "title": "探针公共事实契约：HTTP / DNS / 网络流与产品来源解耦",
+      "desc": "来源 log_type 保留产品命名空间和追溯身份，不再承担跨产品事实分类。明确 HTTP 请求/响应、DNS 查询/应答、网络流的消费者最小输入；只有实际标准字段授予资格，来源标题、私有字段和加密五元组不能代替协议内容。补登记 HTTP 版本、响应 Content-Type、按方向的有界正文/编码/截断/原始字节长度和 HTTP/DNS 事务标识；协议事务关联限定租户、真实观察者、网络会话、事务四元组，不以接入器代填或跨探针自动去重。",
+      "impact": "可选 facet 扩展，信封版本仍为 2.0，无新增根、行为闭集、DDL 列或来源类型别名；实际来源映射切换须换新 mapping_id。标准目标样例与可执行校验同步更新，不表示外仓 WPL/OML 或 WFusion 已部署。正文是协议提取内容而非完整原始报文，编码、字节上限、截断与敏感访问边界明确。",
+      "links": [
+        [
+          "docs/SDM事件模型逻辑契约字段目录.md",
+          "公共事实与关联作用域"
+        ],
+        [
+          "log-model/examples/probe-observation/README.md",
+          "跨来源目标样例"
+        ],
+        [
+          "log-model/scripts/validate_probe_observation.py",
+          "公共输入可执行契约"
+        ]
+      ],
+      "version": "2.0"
+    },
+    {
       "date": "2026-09-30",
       "domain": "日志",
       "type": "规范补全",

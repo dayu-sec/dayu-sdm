@@ -1,0 +1,96 @@
+{
+  "sample": "source-finding-http-context.expected-sdm-event.behavior.json",
+  "mapping_id": "probe-observation.source-finding-http-context.behavior.v1",
+  "mapping_status": "synthetic_standard_target",
+  "contract": "07-sdm-event-behavior",
+  "note": "公开安全合成标准目标，不是现场日志、真实凭证、外仓适配或部署证明。平台身份来自同名前缀 platform-context.json；正文编码、原长和截断均为合成来源明确事实。原始事件不被消费者资格修改。",
+  "wpl_fields": 3,
+  "mapped": 3,
+  "source_private": 0,
+  "dropped": 0,
+  "rows": [
+    {
+      "wpl": "http.method",
+      "wpl_value": "GET",
+      "sdm_path": [
+        "facets",
+        "http",
+        "request",
+        "method"
+      ],
+      "expected_path": "facets.http.request.method",
+      "expected_value": "GET",
+      "status": "mapped",
+      "note": "合成 raw JSON path；非已部署 WPL 字段",
+      "evidence": "source-finding-http-context.raw-log.json"
+    },
+    {
+      "wpl": "http.target_path",
+      "wpl_value": "/synthetic-observation",
+      "sdm_path": [
+        "facets",
+        "http",
+        "request",
+        "path"
+      ],
+      "expected_path": "facets.http.request.path",
+      "expected_value": "/synthetic-observation",
+      "status": "mapped",
+      "note": "合成 raw JSON path；非已部署 WPL 字段",
+      "evidence": "source-finding-http-context.raw-log.json"
+    },
+    {
+      "wpl": "finding.title",
+      "wpl_value": "合成来源判断：示例请求需要复核",
+      "sdm_path": [
+        "observation",
+        "assertion",
+        "title"
+      ],
+      "expected_path": "observation.assertion.title",
+      "expected_value": "合成来源判断：示例请求需要复核",
+      "status": "mapped",
+      "note": "合成 raw JSON path；非已部署 WPL 字段",
+      "evidence": "source-finding-http-context.raw-log.json"
+    }
+  ],
+  "writer_rules": [
+    {
+      "source": "constant",
+      "target": "event_kind",
+      "value": "behavior"
+    },
+    {
+      "source": "constant",
+      "target": "meta.mapping_id",
+      "value": "probe-observation.source-finding-http-context.behavior.v1"
+    },
+    {
+      "source": "constant",
+      "target": "behavior.layer",
+      "value": "application"
+    },
+    {
+      "source": "constant",
+      "target": "behavior.operation",
+      "value": "inspect"
+    },
+    {
+      "source": "constant",
+      "target": "behavior.outcome",
+      "value": "observed"
+    },
+    {
+      "source": "constant",
+      "target": "observation.action",
+      "value": "detect"
+    }
+  ],
+  "validation": {
+    "logical_schema": "passed",
+    "semantic_review": "candidate",
+    "physical_registry": "not_run",
+    "projection_consistency": "not_run",
+    "mapping_manifest": "not_run"
+  }
+}

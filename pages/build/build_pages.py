@@ -21,7 +21,9 @@ from urllib.parse import unquote
 ROOT = Path(__file__).resolve().parents[2]
 
 DELIV = ROOT / "log-model"
+RUNTIME_LOG = ROOT / "log-record"
 ALERT_TEMPLATE = Path(__file__).resolve().parent / "templates" / "alert-standard.html"
+RUNTIME_TEMPLATE = Path(__file__).resolve().parent / "templates" / "runtime-standard.html"
 BUILD = ROOT / "pages"
 TEMPLATES = Path(__file__).resolve().parent / "templates"
 
@@ -472,6 +474,12 @@ _FACET_ROW = re.compile(
 )
 
 
+def protocol_model_v2_02() -> dict:
+    schema = json.loads((DOC_MAIN / "08-sdm-event-behavior.v2.02.schema.json").read_text(encoding="utf-8"))
+    return dict(version=schema["properties"]["meta"]["properties"]["schema_version"]["const"],
+                status=schema["x-sdm-release"]["status"], fields=schema["x-sdm-protocol-fields"])
+
+
 def facet_domains(catalog_text: str | None = None) -> list[dict]:
     schema = json.loads(BEHAVIOR_SCHEMA.read_text(encoding="utf-8"))
     registered = list(schema["properties"]["facets"]["properties"])
@@ -752,6 +760,90 @@ def build_alert_page(changes_html: str) -> str:
     return ALERT_TEMPLATE.read_text(encoding="utf-8").replace("<!--__CHANGES__-->", changes_html)
 
 
+def parse_runtime_table(schema_path: Path, ddl_path: Path, doc_path: Path) -> dict:
+    """Parse runtime_log table definition from JSON Schema, Doris DDL, and doc samples."""
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    ddl_text = ddl_path.read_text(encoding="utf-8")
+    doc_text = doc_path.read_text(encoding="utf-8")
+    req_set = set(schema.get("required", []))
+
+    col_re = re.compile(
+        r"^\s*`(?P<name>[^`]+)`\s+(?P<type>[A-Z][A-Z0-9]*(?:\([^)]+\))?)"
+        r"(?:\s+NOT NULL|\s+NULL)?(?:\s+DEFAULT\s+(?:'[^']*'|\S+))?"
+        r"\s+COMMENT\s+'(?P<comment>(?:\\'|[^'])*)'",
+        re.M,
+    )
+    inv_cols = set(re.findall(r"INDEX\s+`[^`]+`\s+\(`([^`]+)`\)\s+USING\s+INVERTED", ddl_text))
+    ngram_cols = set(re.findall(r"INDEX\s+`[^`]+`\s+\(`([^`]+)`\)\s+USING\s+NGRAM_BF", ddl_text))
+    bf_m = re.search(r'"bloom_filter_columns"\s*=\s*"([^"]+)"', ddl_text)
+    bf_cols = {c.strip() for c in bf_m.group(1).split(",")} if bf_m else set()
+    key_m = re.search(r"DUPLICATE KEY\(([^)]+)\)", ddl_text)
+    key_cols = set(re.findall(r"`([^`]+)`", key_m.group(1))) if key_m else set()
+
+    cols = []
+    for name, typ, comment in col_re.findall(ddl_text):
+        idx_parts = []
+        if name in key_cols:
+            idx_parts.append("Key")
+        if name in inv_cols:
+            idx_parts.append("倒排")
+        if name in ngram_cols:
+            idx_parts.append("NGRAM_BF")
+        if name in bf_cols:
+            idx_parts.append("Bloom")
+        cols.append(dict(
+            n=len(cols) + 1,
+            name=name,
+            type=typ,
+            required=(name in req_set),
+            index=" + ".join(idx_parts) if idx_parts else "—",
+            desc=comment.strip(),
+        ))
+
+    samples = [json.loads(b) for b in re.findall(r"```json\n(.*?)\n```", doc_text, re.S)]
+    return dict(cols=cols, ddl=ddl_text.strip(), samples=samples, schema=schema)
+
+
+def runtime_data() -> dict:
+    app = parse_runtime_table(
+        RUNTIME_LOG / "contracts" / "app-log.schema.json",
+        RUNTIME_LOG / "schema" / "020_app_log.sql",
+        RUNTIME_LOG / "docs" / "app-log.md",
+    )
+    infra = parse_runtime_table(
+        RUNTIME_LOG / "contracts" / "infra-log.schema.json",
+        RUNTIME_LOG / "schema" / "030_infra_log.sql",
+        RUNTIME_LOG / "docs" / "infra-log.md",
+    )
+    app_props = app["schema"]["properties"]
+    infra_props = infra["schema"]["properties"]
+    enums = [
+        dict(field="log_domain", scope="app_log（必填）", desc="日志归属域", values=app_props["log_domain"]["enum"]),
+        dict(field="deploy_mode (app_log)", scope="app_log（必填）", desc="应用部署形态", values=app_props["deploy_mode"]["enum"]),
+        dict(field="deploy_mode (infra_log)", scope="infra_log（必填）", desc="组件部署形态（含云托管）", values=infra_props["deploy_mode"]["enum"]),
+        dict(field="source_type (app_log)", scope="app_log（必填）", desc="应用采集通道", values=app_props["source_type"]["enum"]),
+        dict(field="source_type (infra_log)", scope="infra_log（必填）", desc="组件采集通道", values=infra_props["source_type"]["enum"]),
+        dict(field="component_category", scope="infra_log（必填）", desc="基础组件大类", values=infra_props["component_category"]["enum"]),
+        dict(field="log_kind", scope="infra_log（必填）", desc="组件日志性质（区分组件故障与查询报错）", values=infra_props["log_kind"]["enum"]),
+        dict(field="severity", scope="两表共享（可空）", desc="归一化日志级别", values=[v for v in app_props["severity"]["enum"] if v is not None]),
+    ]
+    return dict(
+        app=dict(cols=app["cols"], ddl=app["ddl"], samples=app["samples"]),
+        infra=dict(cols=infra["cols"], ddl=infra["ddl"], samples=infra["samples"]),
+        enums=enums,
+    )
+
+
+def build_runtime_page(base_css: str, rt_data: dict, changes_html: str) -> str:
+    tpl = RUNTIME_TEMPLATE.read_text(encoding="utf-8")
+    payload = json.dumps(rt_data, ensure_ascii=False).replace("</", "<\\/")
+    return (tpl
+            .replace("/*__BASE_CSS__*/", base_css)
+            .replace("/*__RUNTIME_DATA__*/{}", payload)
+            .replace("__BUILD_DATE__", str(datetime.date.today()))
+            .replace("<!--__CHANGES__-->", changes_html))
+
+
 # ─────────────────────────── validation ───────────────────────────
 
 HREF_RE = re.compile(r'(?:href|src)="([^"#]+?)"')
@@ -783,6 +875,7 @@ def main() -> None:
     facets = facet_stats()
     fdomains = facet_domains()
     assertion = assertion_fields()
+    protocol_v2_02 = protocol_model_v2_02()
     ext_objs = extension_objects()
     assert len(physical) == 39, f"physical columns = {len(physical)}, expected 39"
     assert facets["total"] == 16 and facets["active"] == 16, facets
@@ -812,12 +905,17 @@ def main() -> None:
         coverage=dict(vendors=coverage["vendors"]),
         examples=showcase, objectTypes=otypes, assertion=assertion,
         facetDomains=fdomains, extensions=ext_objs,
+        protocolModelV2_02=protocol_v2_02,
         examplesFootnote=SHOWCASE_FOOTNOTE, ddl=ddl, rawDdl=raw_ddl,
     )
     base_css = extract_base_css()
+    rt_data = runtime_data()
+    assert len(rt_data["app"]["cols"]) == 22, len(rt_data["app"]["cols"])
+    assert len(rt_data["infra"]["cols"]) == 29, len(rt_data["infra"]["cols"])
 
     pages = {
         BUILD / "log-standard.html": build_log_page(base_css, data, render_changes("日志")),
+        BUILD / "runtime-standard.html": build_runtime_page(base_css, rt_data, render_changes("运行日志")),
         BUILD / "index.html": build_landing(base_css, stats),
         BUILD / "alert-standard.html": build_alert_page(render_changes("告警")),
     }
@@ -829,7 +927,7 @@ def main() -> None:
     problems = []
     for path in pages:
         text = path.read_text(encoding="utf-8")
-        for marker in ("__BASE_CSS__", "__DATA__", "__BUILD_DATE__",
+        for marker in ("__BASE_CSS__", "__DATA__", "__RUNTIME_DATA__", "__BUILD_DATE__",
                        "__STAT_PHYSICAL__", "__STAT_LOGICAL__", "__STAT_VENDORS__", "__STAT_TYPES__",
                        "__CHANGES__"):
             if marker in text:

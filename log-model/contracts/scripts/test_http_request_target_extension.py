@@ -17,6 +17,7 @@ def load(name, path):
 
 
 validator = load("http_target_validator", ROOT / "log-model/scripts/validate_behavior_event.py")
+probe = load("http_target_probe", ROOT / "log-model/scripts/validate_probe_observation.py")
 metadata = load("http_target_metadata", ROOT / "log-model/scripts/generate_metadata_backup.py")
 build_pages = load("http_target_build_pages", ROOT / "pages/build/build_pages.py")
 SCHEMA = json.loads(validator.SCHEMA.read_text())
@@ -66,47 +67,57 @@ class HttpRequestTargetTests(unittest.TestCase):
         self.request().pop("path")
         self.request().pop("query")
         self.event.pop("object")
-        self.assertEqual(validator.check_http_request_target_extensions(self.event), [])
+        self.assertEqual(probe.check_http_request_target_extensions(self.event), [])
 
     def test_path_must_be_origin_form(self):
         for bad in ("search", "example.com:443", "", 5, True):
             self.request()["path"] = bad
-            self.assertTrue(validator.check_http_request_target_extensions(self.event), bad)
+            self.assertTrue(probe.check_http_request_target_extensions(self.event), bad)
         self.request()["path"] = "*"       # OPTIONS 星号形式保留原值
-        self.assertEqual(validator.check_http_request_target_extensions(self.event), [])
+        self.assertEqual(probe.check_http_request_target_extensions(self.event), [])
         self.request()["path"] = "/search"
 
     def test_path_must_not_carry_query(self):
         self.request()["path"] = "/search?q=1"
-        self.assertTrue(validator.check_http_request_target_extensions(self.event))
+        self.assertTrue(probe.check_http_request_target_extensions(self.event))
 
     def test_query_has_no_leading_question_mark(self):
         self.request()["query"] = "?q=1"
-        self.assertTrue(validator.check_http_request_target_extensions(self.event))
+        self.assertTrue(probe.check_http_request_target_extensions(self.event))
         self.request()["query"] = "q=xmr%2Epool&sort=desc"
 
     def test_fragment_is_not_a_separator(self):
         for name, value in (("path", "/a#b"), ("query", "q=1#b")):
             bad = copy.deepcopy(self.event)
             bad["facets"]["http"]["request"][name] = value
-            self.assertTrue(validator.check_http_request_target_extensions(bad), (name, value))
+            self.assertTrue(probe.check_http_request_target_extensions(bad), (name, value))
 
     def test_does_not_duplicate_object_url(self):
         bad = copy.deepcopy(self.event)
         bad["object"] = {"ref_id": "url::https://portal.example.com/search",
                          "entity_type": "url",
                          "url": {"full": "https://portal.example.com/search?q=1"}}
-        self.assertTrue(validator.check_http_request_target_extensions(bad))
+        self.assertTrue(probe.check_http_request_target_extensions(bad))
         ok = copy.deepcopy(bad)
         ok["facets"]["http"]["request"].pop("path")
         ok["facets"]["http"]["request"].pop("query")
-        self.assertEqual(validator.check_http_request_target_extensions(ok), [])
+        self.assertEqual(probe.check_http_request_target_extensions(ok), [])
 
     def test_empty_values_are_omitted_not_written(self):
         for name in ("path", "query"):
             bad = copy.deepcopy(self.event)
             bad["facets"]["http"]["request"][name] = ""
-            self.assertTrue(validator.check_http_request_target_extensions(bad), name)
+            self.assertTrue(probe.check_http_request_target_extensions(bad), name)
+
+    def test_bad_query_keeps_strict_error_but_not_global_consumer_rejection(self):
+        self.request()["query"] = ""
+        self.assertTrue(probe.check_http_request_target_extensions(self.event))
+        self.assertTrue(probe.check_probe_extensions(self.event))
+        self.assertEqual(probe.probe_inputs(self.event), ["http_request", "http_response", "http_context"])
+        self.event["facets"]["http"]["request"] = {"query": ""}
+        self.assertEqual(probe.probe_inputs(self.event), ["http_response", "http_context"])
+        self.event["facets"]["http"].pop("response")
+        self.assertEqual(probe.probe_inputs(self.event), [])
 
     def test_catalog_lists_both_leaves(self):
         rows = catalog_facet_paths()

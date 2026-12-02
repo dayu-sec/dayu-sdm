@@ -1,20 +1,18 @@
-# suricata_dns / runtime_observed 行为信封角色判定
+# suricata_dns 行为角色与事实裁决
 
-句式：`192.0.2.177:57305` 向 `203.0.113.194:53` 发起 DNS A 查询 `ntpupdate.tencentyun.com`；探针只记录 request。
+`mapping_id=suricata.suricata_dns.behavior.v2`。本版是标准目标，不代表外仓规则已上线。
 
-| 角色 | 判定 | 证据 |
-|---|---|---|
-| subject | `endpoint` `192.0.2.177:57305` | src_* |
-| object | `endpoint` `203.0.113.194:53` | 对端 DNS 服务器；`rrname` 进 `facets.dns.question`，不升 domain |
-| carriers[] | 空 | UDP/DNS 是协议 |
-| observer | `device` oisf / `203.0.113.28` | 同 alert |
-| observation | `action=record`，无 assertion | 流量记录不是检测 |
+| 角色 | 判定与来源 |
+|---|---|
+| subject | endpoint `192.0.2.177`，来自原 src_ip / src_port |
+| object | endpoint `203.0.113.194`，来自原 dest_ip / dest_port；不因与观察者同 IP 合并身份 |
+| carriers | 空；协议与会话不是实体载体 |
+| observer | 保留原 platform/context 映射中的 device 身份，不使用接入器 instance_id 代替 |
+| observation | action=record；原 source_record evidence_refs 保留；无检测 assertion |
 
-## 迁移裁决
+行为仍是 `network / flow / dns_query / observed`。
+raw `flow_id` → `facets.network.session_id="623206237463403"`；raw `dns.tx_id=0` → `facets.dns.transaction_id="0"`。`dns.id=15959` 是 wire ID，仍留私有，不可当 transaction_id。
 
-- 对标 `sxf_probe.flow_dns`：客体是 endpoint，查询名进 facet。
-- `outcome=observed`：`dns.type=request`。请求上的 `rcode=NOERROR` 不进 `success`，也不写 `facets.dns.response.code`。
-- `dns.id` 私有，不当 event_id。
-- **response**：EVE `src` 是 DNS 服务器。OML 交换主客体，使 `subject` 始终为查询发起方、`object` 为 DNS 服务器（与 request 同一语义）。
+tenant_id 为空且观察者 ref_id 为空，事务关联不可用。raw dns.type=request，rcode=NOERROR 不代表观测到了响应，仍保留私有，不写 response.code，不授予 DNS response。
 
-`mapping_id=suricata.suricata_dns.behavior.v1`。
+request/response 字段组区分 HTTP 方向；不新增方向列或将方向混入四元关联键。

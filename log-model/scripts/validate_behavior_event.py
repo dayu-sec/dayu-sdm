@@ -12,12 +12,14 @@ Checks:
   8. assertion 字段 ⊆ object-fields.v1
   9. behavior.outcome 处置/执行/记录分段：record 无 assertion 时只允许 observed/unknown；conclusion 与 allowed/denied 对齐
  10. source_finding / roles 不得写入行为信封
+ 11. 探针公共 HTTP 正文、协议事务与会话标识的可选字段约束
 
 无参数时校验 log-model/examples 下全部 *.expected-sdm-event.behavior.json，
 并对照同前缀的 *.wpl-to-sdm-event.behavior.json（若存在）。
 """
 from __future__ import annotations
 
+import importlib.util
 import json
 import re
 import sys
@@ -25,7 +27,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = ROOT / "log-model" / "docs" / "main" / "07-sdm-event-behavior.schema.json"
+SCHEMA_V2_02 = ROOT / "log-model" / "docs" / "main" / "08-sdm-event-behavior.v2.02.schema.json"
 FIELDS = ROOT / "log-model" / "contracts" / "hybrid-event" / "object-fields.v1.json"
+
+_probe_spec = importlib.util.spec_from_file_location(
+    "sdm_probe_observation", Path(__file__).with_name("validate_probe_observation.py"))
+_probe = importlib.util.module_from_spec(_probe_spec)
+_probe_spec.loader.exec_module(_probe)
 
 ROLE_KEYS = ("subject", "object")
 TYPED = (
@@ -384,44 +392,10 @@ def check_cwp_activity_extensions(event: dict) -> list[str]:
     return errors
 
 
-def check_http_request_target_extensions(event: dict) -> list[str]:
-    """facets.http.request.path/query：只承载 HTTP 事务 request-target 上下文，不是 URL 身份。"""
-    errors: list[str] = []
-    facets = event.get("facets")
-    if not isinstance(facets, dict):
-        return errors
-    http = facets.get("http")
-    request = http.get("request") if isinstance(http, dict) else None
-    if not isinstance(request, dict):
-        return errors
-    path, query = request.get("path"), request.get("query")
-    if path is not None:
-        if not isinstance(path, str) or not path:
-            errors.append("facets.http.request.path 必须是非空字符串；无值应省略")
-        elif path != "*" and not path.startswith("/"):
-            errors.append("facets.http.request.path 必须是 origin-form 路径；异常 request-target 留来源私有区")
-        elif "?" in path:
-            errors.append("facets.http.request.path 不得包含 query；应按第一个 ? 拆分")
-    if query is not None:
-        if not isinstance(query, str) or not query:
-            errors.append("facets.http.request.query 必须是非空字符串；无值应省略")
-        elif query.startswith("?"):
-            errors.append("facets.http.request.query 不含前导 ?")
-    for name, value in (("path", path), ("query", query)):
-        if isinstance(value, str) and "#" in value:
-            errors.append(f"facets.http.request.{name} 不得含 fragment；request-target 不含 fragment，异常原值留来源私有区")
-    obj = event.get("object")
-    if isinstance(obj, dict) and obj.get("entity_type") == "url" and (path or query):
-        url = obj.get("url")
-        if isinstance(url, dict) and (url.get("full") or url.get("path") or url.get("query")):
-            errors.append("object.url 与 facets.http.request.path/query 不得重复承载同一事实")
-    return errors
-
-
 def check(event: dict, fields: dict, ident_map: dict | None = None) -> list[str]:
     err: list[str] = (check_host_extensions(event, fields)
                       + check_cwp_activity_extensions(event)
-                      + check_http_request_target_extensions(event))
+                      + _probe.check_probe_extensions(event))
     ident_map = ident_map if ident_map is not None else {}
     if event.get("event_kind") != "behavior":
         fail(err, "event_kind 必须是 behavior")
@@ -918,14 +892,22 @@ def mapping_path(event_path: Path) -> Path:
 
 def validate_one(path: Path, schema: dict, fields: dict, ident_map: dict | None = None) -> list[str]:
     event = json.loads(path.read_text(encoding="utf-8"))
+    is_v2_02 = isinstance(event.get("meta"), dict) and event["meta"].get("schema_version") == "2.02"
+    if is_v2_02:
+        schema = json.loads(SCHEMA_V2_02.read_text(encoding="utf-8"))
     errors: list[str] = []
     try:
         import jsonschema
-        validator = jsonschema.Draft202012Validator(schema)
+        validator = jsonschema.Draft202012Validator(schema, format_checker=jsonschema.FormatChecker() if is_v2_02 else None)
         for e in validator.iter_errors(event):
-            errors.append(f"schema: {e.message} @ {list(e.absolute_path)}")
+            # 新协议内容可能含凭证，禁止在错误中回显源值。
+            errors.append(f"schema: 2.02 invalid {e.validator}" if is_v2_02
+                          else f"schema: {e.message} @ {list(e.absolute_path)}")
     except ImportError:
-        errors.extend(check_schema_lite(event, schema))
+        if is_v2_02:
+            errors.append("schema: 2.02 requires jsonschema>=4.18; refusing partial validation")
+        else:
+            errors.extend(check_schema_lite(event, schema))
     errors.extend(check(event, fields, ident_map))
     mp = mapping_path(path)
     if mp.is_file():

@@ -1,0 +1,77 @@
+{
+  "meta": {
+    "schema_version": "2.0",
+    "tenant_id": "example-tenant",
+    "event_id": "evt-example-authentication-http-context",
+    "occur_time": "2026-10-01T00:00:00Z",
+    "mapping_id": "probe-observation.authentication-http-context.behavior.v1",
+    "data_source": {
+      "vendor": "example",
+      "product": "reference-probe",
+      "category": "auth",
+      "instance_id": "example-ingest-01"
+    },
+    "source_record": {
+      "log_id": "log-example-authentication-http-context",
+      "record_kind": "activity",
+      "log_type": "reference_authentication_http_context",
+      "log_name": "reference_authentication_http_context"
+    }
+  },
+  "event_kind": "behavior",
+  "behavior": {
+    "layer": "application",
+    "type": "appear",
+    "operation": "login",
+    "outcome": "observed"
+  },
+  "subject": {
+    "ref_id": "account::example-user",
+    "entity_type": "account",
+    "account": {
+      "name": "example-user"
+    }
+  },
+  "object": null,
+  "carriers": [],
+  "facets": {
+    "authentication": {
+      "auth_type": "password"
+    },
+    "http": {
+      "request": {
+        "method": "POST",
+        "path": "/login",
+        "headers": [
+          {
+            "name": "X-Example",
+            "value": "first"
+          },
+          {
+            "name": "X-Example",
+            "value": "second"
+          }
+        ],
+        "body": "example",
+        "body_encoding": "utf-8",
+        "body_length": 7,
+        "body_truncated": false
+      }
+    }
+  },
+  "observation": {
+    "observation_id": "obs-example-authentication-http-context",
+    "observer": {
+      "ref_id": "device::192.0.2.30",
+      "entity_type": "device",
+      "device": {
+        "vendor": "example",
+        "ip": "192.0.2.30"
+      }
+    },
+    "action": "record",
+    "evidence_refs": [
+      "source_record:log-example-authentication-http-context"
+    ]
+  }
+}

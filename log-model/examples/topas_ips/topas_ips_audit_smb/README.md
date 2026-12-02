@@ -1,6 +1,6 @@
 # topas_ips / topas_ips_audit_smb SDM2 候选样例
 
-事件事实：SMB 审计（recorder=audit_smb）——用户 topsec（主机 10232-SSG，198.51.100.201:51247）向 SMB 服务器（192.0.2.1:445）写入文件 CVE__2013-4123__CVE 2013-4123 __1.1.181.233.pcap（smb_cmd=write，deal_size=file_size=3691）。
+事件事实：SMB 审计（recorder=audit_smb）——用户 topsec（主机 10232-SSG，198.51.100.201:51247）向 SMB 服务器（192.0.2.1:445）写入文件 CVE__2013-4123__CVE 2013-4123 __198.51.100.118.pcap（smb_cmd=write，deal_size=file_size=3691）。
 
 - 主体：SMB 用户 → `roles.source.user{name=topsec}` + `source.host{name=10232-SSG}` + `source.endpoint(198.51.100.201:51247)`
 - 客体：写入文件 → `roles.target.file{name=CVE__2013-4123…pcap, size=3691}` + `target.endpoint(192.0.2.1:445)`

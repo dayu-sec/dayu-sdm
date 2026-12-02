@@ -164,7 +164,8 @@ a.type-chip:hover{color:var(--t1);border-color:var(--acc-line);background:var(--
     </a>
     <div class="nav-pages">
       <a href="index.html">总览</a>
-      <a href="log-standard.html" class="cur">日志标准</a>
+      <a href="log-standard.html" class="cur">行为日志标准</a>
+      <a href="runtime-standard.html">运行日志标准</a>
       <a href="alert-standard.html">告警标准</a>
     </div>
     <span class="nav-sep"></span>
@@ -519,6 +520,12 @@ a.type-chip:hover{color:var(--t1);border-color:var(--acc-line);background:var(--
       全量字段见<strong>手册 · 字段目录</strong>。如果这条日志是设备检测出来的，判断放哪？下一节回答。
     </p>
     <div class="grid g3" id="facetGroups"></div>
+    <h3 class="reveal" style="margin-top:28px">2.02 候选 · HTTP 消息与正文证据、网络封装</h3>
+    <p class="reveal">请求与响应共用正文对象，内容、编码、原长、观察量、采集量与完整性统一表达；外层封装进 <code>facets.network.encapsulation[]</code>，不覆盖内层通信端点。报文来源进 <code>facets.network.capture.packet_source</code>，已确认的标准事实不以私有扩展代替或丢弃。</p>
+    <p class="reveal"><strong>2.0 仍是默认发布契约。</strong>2.02 须新 mapping_id、按版本校验及消费者/metadata 切换评审，不自动切流；只保留元信息不等于拥有正文或检测安全。<a href="../log-model/contracts/http-network.v2.02.md">完整语义与迁移</a> · <a href="../log-model/docs/main/08-sdm-event-behavior.v2.02.schema.json">2.02 Schema</a></p>
+    <details class="reveal"><summary>展开 2.02 标准字段（独立于上方 2.0 目录）</summary>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>标准路径</th><th>名称</th><th>metadata 类型</th><th>含义</th></tr></thead><tbody id="protocol-v2-01-fields"></tbody></table></div>
+    </details>
   </div>
 </section>
 
@@ -1204,6 +1211,14 @@ renderFacets();
   const a=(DATA.assertion&&DATA.assertion.fields)||[];
   host.innerHTML=a.map(f=>
     '<tr><td><code>'+esc(f.name)+'</code></td><td>'+esc(f.meaning)+'</td><td><code>'+esc(f.from)+'</code></td></tr>'
+  ).join('');
+})();
+
+// ── 版本化协议候选：不把 2.02 JSON body 混入 2.0 Text 字段目录 ──
+(function(){
+  const rows=(DATA.protocolModelV2_02||{}).fields||[];
+  document.getElementById('protocol-v2-01-fields').innerHTML=rows.map(f=>
+    '<tr><td><code>'+esc(f.path)+'</code></td><td>'+esc(f.cname)+'</td><td>'+esc(f.base)+'</td><td>'+esc(f.description)+'</td></tr>'
   ).join('');
 })();
 

@@ -4,7 +4,7 @@
     "tenant_id": "",
     "event_id": "evt-6def5661594bdf678dd0672d78bad359ec359dbafc211e0bbf3ad22edfc38f1b",
     "occur_time": "2026-09-06T03:00:34.210637Z",
-    "mapping_id": "suricata.suricata_dns.behavior.v1",
+    "mapping_id": "suricata.suricata_dns.behavior.v2",
     "data_source": {
       "vendor": "oisf",
       "product": "suricata",
@@ -45,13 +45,15 @@
   "carriers": [],
   "facets": {
     "network": {
-      "protocol": "udp"
+      "protocol": "udp",
+      "session_id": "623206237463403"
     },
     "dns": {
       "question": {
         "name": "ntpupdate.tencentyun.com",
         "type": "A"
-      }
+      },
+      "transaction_id": "0"
     }
   },
   "observation": {
@@ -74,7 +76,6 @@
       "observer_class": "ids",
       "event_type": "dns",
       "in_iface": "eth0",
-      "flow_id": 623206237463403,
       "dns_type": "request",
       "dns_id": 15959,
       "dns_rcode": "NOERROR",

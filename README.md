@@ -3,6 +3,7 @@
 DAYU Security Data Model（SDM1.0）——面向安全运营的日志与告警数据标准。
 
 - **sdm_event_behavior** 回答「发生了什么」：行为信封 2.0（subject/object/carriers/observation）。
+- **app_log / infra_log**（运行日志域 · 预览版）回答「应用与数据库/中间件出了什么故障、慢在哪」：与安全行为表严格分域。
 - **sdm_alert** 是检出；**sdm_analysis** 是一次调查；**sdm_case** 是工作单元。
   AI 只追加分析行，正式 `verdict` 由策略或人写。
 
@@ -14,7 +15,8 @@ OCSF 是厂商中立的交换与分类基线；SDM2.0 是 SOC 内部的事件调
 
 | 目录 | 内容 |
 |---|---|
-| [log-model/](log-model/) | 日志/事件标准：07 信封、031/032 物理与装载、枚举、厂商映射、事件样例 |
+| [log-model/](log-model/) | 安全行为日志标准：07 信封、031/032 物理与装载、枚举、厂商映射、事件样例 |
+| [log-record/](log-record/) | 运行日志标准（**预览版**）：`app_log` v2.0（应用日志）+ `infra_log` v1.0（基础组件日志） |
 | [alert-model/](alert-model/) | 告警标准（**实验性 v0.2**）：告警/证据/实体/分析/案件/流转 |
 | [docs/](docs/) | 跨领域设计文档；五层 87 列稿仅历史对照 |
 

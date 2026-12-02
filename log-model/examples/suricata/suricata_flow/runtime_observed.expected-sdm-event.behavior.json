@@ -4,7 +4,7 @@
     "tenant_id": "",
     "event_id": "evt-50460e6ff8617726ccb067e356182ae3a60e349a951add354a9b3dfd20a7253b",
     "occur_time": "2026-09-06T03:46:41.594658Z",
-    "mapping_id": "suricata.suricata_flow.behavior.v1",
+    "mapping_id": "suricata.suricata_flow.behavior.v2",
     "data_source": {
       "vendor": "oisf",
       "product": "suricata",
@@ -45,7 +45,8 @@
   "carriers": [],
   "facets": {
     "network": {
-      "protocol": "udp"
+      "protocol": "udp",
+      "session_id": "82092209814118"
     }
   },
   "observation": {
@@ -68,7 +69,6 @@
       "observer_class": "ids",
       "event_type": "flow",
       "in_iface": "eth0",
-      "flow_id": 82092209814118,
       "app_proto": "failed",
       "flow_state": "new",
       "flow_reason": "timeout",

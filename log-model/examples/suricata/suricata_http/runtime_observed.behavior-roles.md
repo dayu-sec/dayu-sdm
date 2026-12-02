@@ -1,18 +1,18 @@
-# suricata_http / runtime_observed 行为信封角色判定
+# suricata_http 行为角色与事实裁决
 
-句式：`192.0.2.177:58542` POST `192.0.2.72/ca_report.cgi`，HTTP 200；探针记录会话，无检测断言。
+`mapping_id=suricata.suricata_http.behavior.v2`。本版是标准目标，不代表外仓规则已上线。
 
-| 角色 | 判定 | 证据 |
-|---|---|---|
-| subject | `endpoint` `192.0.2.177:58542` | src_* |
-| object | `endpoint` `192.0.2.72:80` | 对端；host/url 进 http facet |
-| carriers[] | 空 | TCP/HTTP 进 facets |
-| observer | `device` oisf / `203.0.113.28` | 同 alert |
-| observation | `action=record`，无 assertion | 与同 flow 的 alert 拆成两条事件 |
+| 角色 | 判定与来源 |
+|---|---|
+| subject | endpoint `192.0.2.177`，来自原 src_ip / src_port |
+| object | endpoint `192.0.2.72`，来自原 dest_ip / dest_port；不因与观察者同 IP 合并身份 |
+| carriers | 空；协议与会话不是实体载体 |
+| observer | 保留原 platform/context 映射中的 device 身份，不使用接入器 instance_id 代替 |
+| observation | action=record；原 source_record evidence_refs 保留；无检测 assertion |
 
-## 迁移裁决
+行为仍是 `network / flow / http_request / observed`。
+`flow_id` → `facets.network.session_id="338363756588625"`；`tx_id=0` → `facets.http.transaction_id="0"`；`http.protocol` → `facets.http.version`；`http.http_content_type` 是响应 Content-Type，进入 `facets.http.response.content_type`。
 
-- 对标 `flow_web`，但信封 `outcome=observed`：HTTP 200 只进 `facets.http.response.status_code`。
-- 与 `suricata_alert` 可共享 `flow_id`（本条 338363756588625），关联键暂缓，仅私有对照。
+tenant_id 为空且观察者 ref_id 为空，即使来源有 flow_id / tx_id 也不可构造事务关联键。无正文采集证据，不由 http.length=74 补造 body / body_length / 完整性。
 
-`mapping_id=suricata.suricata_http.behavior.v1`。
+request/response 字段组区分 HTTP 方向；不新增方向列或将方向混入四元关联键。

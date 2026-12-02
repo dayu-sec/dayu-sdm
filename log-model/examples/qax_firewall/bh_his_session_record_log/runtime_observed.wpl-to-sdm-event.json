@@ -172,15 +172,15 @@
     },
     {
       "wpl": "prod_version",
-      "wpl_value": "V3.4.44.0",
+      "wpl_value": "V203.0.113.245",
       "wpl_type": "chars",
       "sdm_path": [
         "extensions.source_private.prod_version"
       ],
       "expected_path": "extensions_obj.source_private.prod_version",
-      "expected_value": "V3.4.44.0",
+      "expected_value": "V203.0.113.245",
       "status": "source_private",
-      "note": "样本 V3.4.44.0；文档 192.0.2.70",
+      "note": "样本 V203.0.113.245；文档 192.0.2.70",
       "evidence": "vendor_confirmed_and_observed"
     },
     {

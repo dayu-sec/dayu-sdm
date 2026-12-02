@@ -1,0 +1,10 @@
+{
+  "timestamp": "2026-10-01T00:00:00Z",
+  "http": {
+    "method": "GET",
+    "target_path": "/synthetic-observation"
+  },
+  "finding": {
+    "title": "合成来源判断：示例请求需要复核"
+  }
+}

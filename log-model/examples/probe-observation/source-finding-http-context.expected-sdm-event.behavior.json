@@ -1,0 +1,56 @@
+{
+  "meta": {
+    "schema_version": "2.0",
+    "tenant_id": "example-tenant",
+    "event_id": "evt-example-source-finding-http-context",
+    "occur_time": "2026-10-01T00:00:00Z",
+    "mapping_id": "probe-observation.source-finding-http-context.behavior.v1",
+    "data_source": {
+      "vendor": "example",
+      "product": "reference-probe",
+      "category": "alert",
+      "instance_id": "example-ingest-01"
+    },
+    "source_record": {
+      "log_id": "log-example-source-finding-http-context",
+      "record_kind": "finding",
+      "log_type": "reference_source_finding_http_context",
+      "log_name": "reference_source_finding_http_context"
+    }
+  },
+  "event_kind": "behavior",
+  "behavior": {
+    "layer": "application",
+    "operation": "inspect",
+    "outcome": "observed"
+  },
+  "subject": null,
+  "object": null,
+  "carriers": [],
+  "facets": {
+    "http": {
+      "request": {
+        "method": "GET",
+        "path": "/synthetic-observation"
+      }
+    }
+  },
+  "observation": {
+    "observation_id": "obs-example-source-finding-http-context",
+    "observer": {
+      "ref_id": "device::192.0.2.30",
+      "entity_type": "device",
+      "device": {
+        "vendor": "example",
+        "ip": "192.0.2.30"
+      }
+    },
+    "action": "detect",
+    "evidence_refs": [
+      "source_record:log-example-source-finding-http-context"
+    ],
+    "assertion": {
+      "title": "合成来源判断：示例请求需要复核"
+    }
+  }
+}

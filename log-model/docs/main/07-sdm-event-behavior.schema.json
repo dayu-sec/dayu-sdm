@@ -141,7 +141,7 @@
                 "string",
                 "null"
               ],
-              "description": "来源日志类型"
+              "description": "来源日志子类型；可保留产品命名空间，不是跨产品事实分类；消费者按 behavior、标准实体/facets 与来源 assertion 各自实际事实独立准入，不从类型名推导能力"
             },
             "log_level": {
               "type": [
@@ -486,7 +486,7 @@
     },
     "facets": {
       "type": "object",
-      "description": "领域行为上下文；禁止通用 related。候选域见字段目录 2.8",
+      "description": "产品无关的领域行为上下文；消费者按有效标准字段独立授予可重叠的 HTTP 上下文/正文、认证、进程、文件等输入资格，不按来源 log_type 选型。全局不强制 network/flow，HTTP 上下文不改写 application/read 等主行为；原 HTTP/DNS/网络流输入保留各自行为语义。严格字段验收仍完整报错，不因无关坏字段抹掉其它有效输入或四元事务键。headers 支持原始字符串或保留重复头及顺序的 name/value 数组，正文每方向上限 32768 解码后字节；http-body-metadata/2 允许无 body 时独立保留来源确认的 body_length，编码和截断标记仍须依附 body，仅长度不授予 HTTP 输入资格；见字段目录 2.8/2.9，禁止通用 related。",
       "additionalProperties": false,
       "properties": {
         "network": {

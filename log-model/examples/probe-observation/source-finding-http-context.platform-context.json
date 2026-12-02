@@ -1,0 +1,10 @@
+{
+  "synthetic": true,
+  "tenant_id": "example-tenant",
+  "observer_ip": "192.0.2.30",
+  "observer_ref_id": "device::192.0.2.30",
+  "vendor": "example",
+  "product": "reference-probe",
+  "instance_id": "example-ingest-01",
+  "log_type": "reference_source_finding_http_context"
+}

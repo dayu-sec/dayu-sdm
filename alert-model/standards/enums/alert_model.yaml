@@ -18,6 +18,10 @@ enums:
   aliases: [conclusion]
   status: defined
   values: [UNKNOWN, MALICIOUS, SUSPICIOUS, BENIGN, FALSE_POSITIVE]
+- column: block_status
+  tables: [sdm_alert]
+  status: defined
+  values: [BLOCKED, NOT_BLOCKED, UNKNOWN]
 - column: resolution_reason
   tables: [sdm_case, sdm_workflow_action]
   status: defined

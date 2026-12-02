@@ -1,13 +1,13 @@
 {
   "sample": "runtime_observed.expected-sdm-event.behavior.json",
-  "mapping_id": "suricata.suricata_flow.behavior.v1",
+  "mapping_id": "suricata.suricata_flow.behavior.v2",
   "mapping_status": "m3_behavior_candidate",
   "contract": "07-sdm-event-behavior",
   "wpl_fields": 12,
-  "mapped": 5,
-  "source_private": 6,
+  "mapped": 6,
+  "source_private": 5,
   "dropped": 1,
-  "note": "会话汇总；字节/包数私有。flow_id 不作跨事件关联键。",
+  "note": "来源无关探针事实标准目标；保留原来源子类型。新增标准字段来自本夹具 raw JSON 或原映射，不代表 warp-rule 已实现或部署。事务关联只允许 tenant + observer ref + session + transaction 四项俱全；不使用五元组/采集器补造。",
   "rows": [
     {
       "wpl": "src_ip",
@@ -139,14 +139,14 @@
       "wpl": "flow_id",
       "wpl_value": 82092209814118,
       "sdm_path": [
-        "extensions",
-        "source_private",
-        "flow_id"
+        "facets",
+        "network",
+        "session_id"
       ],
-      "expected_path": "extensions.source_private.flow_id",
-      "expected_value": 82092209814118,
-      "status": "source_private",
-      "note": "关联键暂缓",
+      "expected_path": "facets.network.session_id",
+      "expected_value": "82092209814118",
+      "status": "mapped",
+      "note": "标准目标映射；来源字段沿用原 WPL 名或 raw JSON path，不表示外仓规则已部署。",
       "evidence": "ops_eve_20260906"
     },
     {
@@ -208,7 +208,7 @@
     {
       "source": "constant",
       "target": "meta.mapping_id",
-      "value": "suricata.suricata_flow.behavior.v1"
+      "value": "suricata.suricata_flow.behavior.v2"
     },
     {
       "source": "constant.suricata_flow",

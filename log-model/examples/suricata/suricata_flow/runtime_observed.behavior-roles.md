@@ -1,19 +1,18 @@
-# suricata_flow / runtime_observed 行为信封角色判定
+# suricata_flow 行为角色与事实裁决
 
-句式：`192.0.2.128:2750` UDP 到 `203.0.113.28:4789`（VXLAN），1 包后 timeout；探针记 flow 汇总。
+`mapping_id=suricata.suricata_flow.behavior.v2`。本版是标准目标，不代表外仓规则已上线。
 
-| 角色 | 判定 | 证据 |
-|---|---|---|
-| subject | `endpoint` `192.0.2.128:2750` | src_* |
-| object | `endpoint` `203.0.113.28:4789` | dest_*。虽与观察者同 IP，通信对端仍是 endpoint，不升 observer |
-| carriers[] | 空 | UDP 进 facets.network |
-| observer | `device` oisf / 203.0.113.28 | 与 object IP 相同是镜像拓扑，身份不合并 |
-| observation | record，无 assertion | 会话记录不是检测 |
+| 角色 | 判定与来源 |
+|---|---|
+| subject | endpoint `192.0.2.128`，来自原 src_ip / src_port |
+| object | endpoint `203.0.113.28`，来自原 dest_ip / dest_port；不因与观察者同 IP 合并身份 |
+| carriers | 空；协议与会话不是实体载体 |
+| observer | 保留原 platform/context 映射中的 device 身份，不使用接入器 instance_id 代替 |
+| observation | action=record；原 source_record evidence_refs 保留；无检测 assertion |
 
-## 迁移裁决
+行为仍是 `network / flow / connect / observed`。
+raw `flow_id` → `facets.network.session_id="82092209814118"`。原 `proto` 归一为 udp；subject/object 均为有 IP 的 endpoint。
 
-- `behavior.type=flow` / `operation=connect` / `outcome=observed`。
-- `state=new` 不是 connection_result=established。
-- 字节计数进 source_private。
+无 HTTP/DNS 事务编号或应用协议事实，因此不授予 HTTP/DNS 输入，也不能构造 HTTP/DNS 关联键。state=new、reason=timeout、app_proto=failed 不是成功连接或失败执行证据，仍保留私有。字节/包计数保持原映射，不扩大本次迁移。
 
-`mapping_id=suricata.suricata_flow.behavior.v1`。
+request/response 字段组区分 HTTP 方向；不新增方向列或将方向混入四元关联键。

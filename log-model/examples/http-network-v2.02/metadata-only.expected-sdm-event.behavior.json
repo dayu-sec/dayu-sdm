@@ -1,0 +1,42 @@
+{
+  "meta": {
+    "schema_version": "2.02",
+    "tenant_id": "tenant-example",
+    "event_id": "evt-example-http-network-v2.02-metadata",
+    "occur_time": "2026-10-23T08:00:01.000Z",
+    "mapping_id": "example.http-network.metadata.v2.02"
+  },
+  "event_kind": "behavior",
+  "behavior": {
+    "layer": "network",
+    "type": "flow",
+    "operation": "http_request",
+    "outcome": "observed"
+  },
+  "carriers": [],
+  "facets": {
+    "http": {
+      "request": {
+        "content_type": "application/octet-stream",
+        "body": {
+          "representation": "content_encoded",
+          "original_bytes": 1048576,
+          "observed_bytes": 70000,
+          "captured_bytes": 70000,
+          "completeness": "partial",
+          "local_truncated": false
+        }
+      },
+      "response": {
+        "content_type": "text/plain",
+        "body": {
+          "representation": "content_encoded",
+          "original_bytes": 0,
+          "observed_bytes": 0,
+          "captured_bytes": 0,
+          "completeness": "complete"
+        }
+      }
+    }
+  }
+}

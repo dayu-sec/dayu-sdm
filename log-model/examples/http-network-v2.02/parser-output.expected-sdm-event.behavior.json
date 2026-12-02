@@ -1,0 +1,82 @@
+{
+  "meta": {
+    "schema_version": "2.02",
+    "tenant_id": "tenant-example",
+    "event_id": "evt-example-http-parser-output",
+    "occur_time": "2026-10-23T08:00:02.000Z",
+    "mapping_id": "example.http-network.parser-output.v2.02",
+    "data_source": {
+      "vendor": "example",
+      "product": "reference-parser",
+      "category": "network"
+    },
+    "source_record": {
+      "log_id": "log-example-http-parser-output",
+      "log_type": "reference_http_transaction"
+    }
+  },
+  "event_kind": "behavior",
+  "behavior": {
+    "layer": "network",
+    "type": "flow",
+    "operation": "http_response",
+    "outcome": "observed"
+  },
+  "subject": {
+    "ref_id": "endpoint::192.0.2.10",
+    "entity_type": "endpoint",
+    "endpoint": {
+      "ip": "192.0.2.10",
+      "port": 51000
+    }
+  },
+  "object": {
+    "ref_id": "endpoint::198.51.100.20",
+    "entity_type": "endpoint",
+    "endpoint": {
+      "ip": "198.51.100.20",
+      "port": 80
+    }
+  },
+  "carriers": [],
+  "facets": {
+    "network": {
+      "protocol": "tcp",
+      "session_id": "session-example-parser-output"
+    },
+    "http": {
+      "version": "HTTP/1.1",
+      "transaction_id": "0",
+      "response": {
+        "status_code": 200,
+        "headers": "Content-Type: text/plain\r\nContent-Encoding: gzip\r\nContent-Length: 36\r\n\r\n",
+        "content_type": "text/plain",
+        "content_length": 36,
+        "body": {
+          "content": "decoded example",
+          "encoding": "utf-8",
+          "representation": "parser_output",
+          "observed_bytes": 15,
+          "captured_bytes": 15,
+          "completeness": "unknown",
+          "local_truncated": false,
+          "flush_reason": "response_stream_close"
+        }
+      }
+    }
+  },
+  "observation": {
+    "observation_id": "obs-example-http-parser-output",
+    "action": "record",
+    "observer": {
+      "ref_id": "device::probe-example",
+      "entity_type": "device",
+      "device": {
+        "id": "probe-example"
+      }
+    },
+    "evidence_refs": [
+      "source_record:log-example-http-parser-output"
+    ]
+  }
+}

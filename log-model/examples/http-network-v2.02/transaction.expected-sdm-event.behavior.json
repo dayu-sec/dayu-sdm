@@ -1,0 +1,144 @@
+{
+  "meta": {
+    "schema_version": "2.02",
+    "tenant_id": "tenant-example",
+    "event_id": "evt-example-http-network-v2.02-transaction",
+    "occur_time": "2026-10-23T08:00:00.000Z",
+    "mapping_id": "example.http-network.transaction.v2.02",
+    "data_source": {
+      "vendor": "example",
+      "product": "reference-probe",
+      "category": "network",
+      "instance_id": "collector-example"
+    },
+    "source_record": {
+      "log_id": "log-example-http-network-v2.02",
+      "log_type": "reference_http_transaction",
+      "raw_ref": "example-http-network-v2.02"
+    }
+  },
+  "event_kind": "behavior",
+  "behavior": {
+    "layer": "network",
+    "type": "flow",
+    "operation": "http_request",
+    "outcome": "observed"
+  },
+  "subject": {
+    "ref_id": "endpoint::192.0.2.10",
+    "entity_type": "endpoint",
+    "endpoint": {
+      "ip": "192.0.2.10",
+      "port": 51000
+    }
+  },
+  "object": {
+    "ref_id": "endpoint::198.51.100.20",
+    "entity_type": "endpoint",
+    "endpoint": {
+      "ip": "198.51.100.20",
+      "port": 80
+    }
+  },
+  "carriers": [],
+  "facets": {
+    "http": {
+      "version": "HTTP/1.1",
+      "transaction_id": "0",
+      "request": {
+        "method": "POST",
+        "host": "example.com",
+        "path": "/api/example",
+        "query": "mode=test",
+        "headers": [
+          {
+            "name": "X-Example",
+            "value": "first"
+          },
+          {
+            "name": "X-Example",
+            "value": "second"
+          }
+        ],
+        "content_type": "text/plain",
+        "content_length": 7,
+        "body": {
+          "content": "example",
+          "encoding": "utf-8",
+          "representation": "content_encoded",
+          "original_bytes": 7,
+          "observed_bytes": 7,
+          "captured_bytes": 7,
+          "completeness": "complete",
+          "local_truncated": false
+        }
+      },
+      "response": {
+        "status_code": 200,
+        "headers": "Content-Type: text/plain\r\nContent-Length: 12\r\n",
+        "content_type": "text/plain",
+        "content_length": 12,
+        "body": {
+          "content": "ok\n",
+          "encoding": "utf-8",
+          "representation": "content_encoded",
+          "original_bytes": 10,
+          "observed_bytes": 7,
+          "captured_bytes": 3,
+          "completeness": "partial",
+          "local_truncated": true,
+          "flush_reason": "capture_limit"
+        }
+      }
+    },
+    "network": {
+      "protocol": "tcp",
+      "session_id": "session-example-1",
+      "session": {
+        "start_time": "2026-10-23T07:59:59.123456Z"
+      },
+      "encapsulation": [
+        {
+          "depth": 1,
+          "protocol": "udp",
+          "source": {
+            "ip": "192.0.2.100",
+            "port": 2523
+          },
+          "destination": {
+            "ip": "198.51.100.100",
+            "port": 4789
+          }
+        },
+        {
+          "depth": 2,
+          "type": "gre",
+          "source": {
+            "ip": "2001:db8::1"
+          },
+          "destination": {
+            "ip": "2001:db8::2"
+          }
+        }
+      ],
+      "capture": {
+        "packet_source": "wire/pcap"
+      }
+    }
+  },
+  "observation": {
+    "observation_id": "obs-example-http-network-v2.02",
+    "action": "record",
+    "observer": {
+      "ref_id": "device::probe-example",
+      "entity_type": "device",
+      "device": {
+        "id": "probe-example",
+        "ip": "203.0.113.30"
+      }
+    },
+    "evidence_refs": [
+      "source_record:log-example-http-network-v2.02"
+    ]
+  }
+}

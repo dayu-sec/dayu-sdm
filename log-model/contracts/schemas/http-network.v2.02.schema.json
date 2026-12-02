@@ -1,0 +1,369 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sdm2.local/schemas/http-network.v2.02.schema.json",
+  "title": "HTTP 事务与网络封装标准事实（行为信封 2.02）",
+  "description": "2.02 候选契约；不覆盖 2.0。请求、响应共享消息与正文模型；网络封装独立于 HTTP、内层主体和客体。",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "http": {
+      "$ref": "#/$defs/http_transaction"
+    },
+    "network": {
+      "$ref": "#/$defs/network_with_encapsulation"
+    }
+  },
+  "$defs": {
+    "http_headers": {
+      "title": "HTTP 首部",
+      "description": "原始非空字符串或有序 name/value 数组；保留重复头和顺序，不折叠为字典。",
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "value"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ],
+      "x-sdm-base": "JSON"
+    },
+    "http_body": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "title": "正文证据",
+      "description": "正文内容、编码与同口径采集元信息。元信息可独立存在，不据此授予正文检测资格。未知省略；真实零保留。",
+      "dependentRequired": {
+        "content": [
+          "encoding"
+        ],
+        "encoding": [
+          "content"
+        ]
+      },
+      "properties": {
+        "content": {
+          "type": "string",
+          "title": "正文内容",
+          "description": "已提取的本方向正文片段，非整包；按 encoding 解码后最多 32768 字节。",
+          "x-sdm-base": "Text"
+        },
+        "encoding": {
+          "type": "string",
+          "enum": [
+            "utf-8",
+            "base64"
+          ],
+          "title": "正文表示编码",
+          "description": "留存内容的表示编码，不是 HTTP Content-Encoding；不得按字符外观猜测。"
+        },
+        "representation": {
+          "type": "string",
+          "enum": ["content_encoded", "content_decoded", "parser_output"],
+          "title": "正文表示阶段",
+          "description": "content_encoded：移除 transfer framing 后、Content-Encoding 解码前的实体；content_decoded：来源明确确认完成 Content-Encoding 解码的正文；parser_output：来源解析器交付的正文，可能解码、限流或异常透传，不保证完全解压。所有正文计数及完整性均相对此同一表示；缺失沿用 content_encoded，不根据 headers 或内容外观猜测。"
+        },
+        "original_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "title": "正文原始字节总长",
+          "description": "来源确认的同一 representation 阶段完整正文总字节数；不是 Content-Length 声明或当前观察量。",
+          "x-sdm-base": "Bigint"
+        },
+        "observed_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "title": "正文观察字节数",
+          "description": "来源实际观察到的本方向同一 representation 阶段的去重正文字节数；不保证覆盖完整正文。",
+          "x-sdm-base": "Bigint"
+        },
+        "captured_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "title": "正文采集字节数",
+          "description": "来源实际采集的本方向同一 representation 阶段的正文字节数；有 content 时必须等于按 encoding 解码后的长度，未留存内容时可独立报告。",
+          "x-sdm-base": "Bigint"
+        },
+        "completeness": {
+          "type": "string",
+          "enum": [
+            "complete",
+            "partial",
+            "unknown"
+          ],
+          "title": "正文采集完整性",
+          "description": "采集正文相对完整正文的覆盖程度；不等于是否留存或是否检测安全；local_truncated=false 不能证明 complete。"
+        },
+        "local_truncated": {
+          "type": "boolean",
+          "title": "正文采集端截断",
+          "description": "来源明确报告的本地采集截断；false 不证明上游无丢失。"
+        },
+        "flush_reason": {
+          "type": "string",
+          "title": "正文输出原因",
+          "pattern": "\\S",
+          "description": "来源报告的正文输出或刷出原因，不设跨产品枚举，不据此猜测完整性；未知或空值省略。"
+        }
+      }
+    },
+    "http_message": {
+      "type": "object",
+      "minProperties": 1,
+      "title": "HTTP 消息",
+      "description": "请求与响应共享的消息结构；方向由所在 request/response 槽位确定。",
+      "properties": {
+        "headers": {
+          "$ref": "#/$defs/http_headers"
+        },
+        "content_type": {
+          "type": "string",
+          "title": "内容类型",
+          "pattern": "\\S",
+          "description": "本方向来源明确报告的 Content-Type，不与反方向互填；未知或空值省略。"
+        },
+        "content_length": {
+          "type": "integer",
+          "minimum": 0,
+          "title": "声明正文长度",
+          "description": "本方向有效 Content-Length 声明值，不等于已验证原长、观察量或采集量；冲突或非法头仅保留原始首部。",
+          "x-sdm-base": "Bigint"
+        },
+        "body": {
+          "$ref": "#/$defs/http_body"
+        }
+      }
+    },
+    "http_request": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/http_message"
+        }
+      ],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "title": "HTTP 请求",
+      "properties": {
+        "method": {
+          "type": "string",
+          "title": "请求方法",
+          "pattern": "\\S",
+          "description": "来源报告的请求方法；未知或空值省略。"
+        },
+        "host": {
+          "type": "string",
+          "title": "请求主机",
+          "pattern": "\\S",
+          "description": "来源报告的请求主机；未知或空值省略。"
+        },
+        "path": {
+          "type": "string",
+          "title": "请求路径",
+          "description": "origin-form 路径或 OPTIONS 的 *；不含 query 或 fragment，保留编码。",
+          "minLength": 1
+        },
+        "query": {
+          "type": "string",
+          "title": "请求查询串",
+          "minLength": 1,
+          "description": "第一个 ? 后的原始查询串，不含前导 ?，不 decode 或重排；敏感数据；无值省略。"
+        },
+        "user_agent": {
+          "type": "string",
+          "title": "用户代理",
+          "pattern": "\\S",
+          "description": "来源报告的 User-Agent；未知或空值省略。"
+        },
+        "referer": {
+          "type": "string",
+          "title": "请求来源",
+          "pattern": "\\S",
+          "description": "来源报告的 Referer；未知或空值省略。"
+        },
+        "forwarded_for": {
+          "type": "array",
+          "minItems": 1,
+          "title": "转发地址链",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "ip"
+            ],
+            "properties": {
+              "ip": {
+                "$ref": "#/$defs/ip_address"
+              }
+            }
+          }
+        }
+      }
+    },
+    "http_response": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/http_message"
+        }
+      ],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "title": "HTTP 响应",
+      "properties": {
+        "status_code": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 599,
+          "title": "响应状态码",
+          "x-sdm-base": "Int"
+        }
+      }
+    },
+    "http_transaction": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "title": "HTTP 事务",
+      "description": "一次请求及其对应响应的标准上下文；允许仅请求或仅响应，不要求合并后才写入；不是 TCP 会话。",
+      "properties": {
+        "version": {
+          "type": "string",
+          "title": "HTTP 版本",
+          "description": "来源报告的 HTTP 版本；未知或空值省略。",
+          "minLength": 1
+        },
+        "transaction_id": {
+          "type": "string",
+          "title": "HTTP 事务标识",
+          "description": "租户、观察者、网络会话及生命周期作用域内的事务标识；HTTP/2 等不得只按五元组猜配。",
+          "minLength": 1
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 0,
+          "title": "HTTP 请求耗时",
+          "description": "沿用来源契约已确认单位的耗时；映射须声明单位，未知不猜。"
+        },
+        "request": {
+          "$ref": "#/$defs/http_request"
+        },
+        "response": {
+          "$ref": "#/$defs/http_response"
+        }
+      }
+    },
+    "ip_address": {
+      "type": "string",
+      "title": "IP 地址",
+      "anyOf": [
+        {
+          "format": "ipv4"
+        },
+        {
+          "format": "ipv6"
+        }
+      ]
+    },
+    "encapsulation_endpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "title": "封装端点",
+      "properties": {
+        "ip": {
+          "$ref": "#/$defs/ip_address"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535,
+          "title": "端口",
+          "x-sdm-base": "Int"
+        }
+      }
+    },
+    "encapsulation_layer": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "title": "网络封装层",
+      "description": "外层封装事实，不覆盖内层 subject/object；允许局部已知层，不凭端口推隧道类型。",
+      "properties": {
+        "depth": {
+          "type": "integer",
+          "minimum": 1,
+          "title": "封装深度",
+          "description": "最外层为 1，向内递增；已确认来源计数口径后才映射，不能把未知顺序当深度。",
+          "x-sdm-base": "Int"
+        },
+        "type": {
+          "type": "string",
+          "pattern": "\\S",
+          "title": "封装类型",
+          "description": "来源确认的 vxlan/gre/geneve 等类型；UDP 4789 不单独证明 VXLAN。"
+        },
+        "protocol": {
+          "type": "string",
+          "pattern": "\\S",
+          "title": "外层传输协议",
+          "description": "本层来源报告的传输协议，如 udp；不等于内层协议或封装类型。"
+        },
+        "source": {
+          "$ref": "#/$defs/encapsulation_endpoint",
+          "title": "外层源端点"
+        },
+        "destination": {
+          "$ref": "#/$defs/encapsulation_endpoint",
+          "title": "外层目的端点"
+        }
+      }
+    },
+    "network_with_encapsulation": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "encapsulation": {
+          "type": "array",
+          "minItems": 1,
+          "title": "网络封装层序列",
+          "description": "已知顺序时由外到内排列，未知顺序不靠数组位置猜深度；不把单个外层五元组混进内层实体。",
+          "items": {
+            "$ref": "#/$defs/encapsulation_layer"
+          }
+        },
+        "capture": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "title": "报文采集上下文",
+          "properties": {
+            "packet_source": {
+              "type": "string",
+              "pattern": "\\S",
+              "title": "报文来源",
+              "description": "来源原样报告的 wire/pcap 等采集路径；复合值不擅自拆分，不是隧道协议或观察者身份。"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,187 @@
+{
+  "sample": "http-body-metadata-only.expected-sdm-event.behavior.json",
+  "mapping_id": "probe-observation.http-body-metadata-only.behavior.v2",
+  "mapping_status": "synthetic_standard_target",
+  "contract": "07-sdm-event-behavior",
+  "note": "公开安全合成目标，采用 http-body-metadata/2；原长由合成来源确认，不取 Content-Length 声明；无正文，不造编码或截断。不是实际产品格式或部署证明。",
+  "wpl_fields": 9,
+  "mapped": 9,
+  "source_private": 0,
+  "dropped": 0,
+  "rows": [
+    {
+      "wpl": "transport",
+      "wpl_value": "tcp",
+      "sdm_path": [
+        "facets",
+        "network",
+        "protocol"
+      ],
+      "expected_path": "facets.network.protocol",
+      "expected_value": "tcp",
+      "status": "mapped",
+      "note": "合成 raw JSON path；非已部署 WPL 字段",
+      "evidence": "http-body-metadata-only.raw-log.json"
+    },
+    {
+      "wpl": "request.content_type",
+      "wpl_value": "application/octet-stream",
+      "sdm_path": [
+        "facets",
+        "http",
+        "request",
+        "content_type"
+      ],
+      "expected_path": "facets.http.request.content_type",
+      "expected_value": "application/octet-stream",
+      "status": "mapped",
+      "note": "来源明确的请求 MIME 类型",
+      "evidence": "http-body-metadata-only.raw-log.json"
+    },
+    {
+      "wpl": "request.observed_total_body_bytes",
+      "wpl_value": 1048576,
+      "sdm_path": [
+        "facets",
+        "http",
+        "request",
+        "body_length"
+      ],
+      "expected_path": "facets.http.request.body_length",
+      "expected_value": 1048576,
+      "status": "mapped",
+      "note": "来源确认的完整正文总字节数；正文不留存，非声明或保留长度",
+      "evidence": "http-body-metadata-only.raw-log.json"
+    },
+    {
+      "wpl": "response.content_type",
+      "wpl_value": "text/plain",
+      "sdm_path": [
+        "facets",
+        "http",
+        "response",
+        "content_type"
+      ],
+      "expected_path": "facets.http.response.content_type",
+      "expected_value": "text/plain",
+      "status": "mapped",
+      "note": "来源明确的响应 MIME 类型",
+      "evidence": "http-body-metadata-only.raw-log.json"
+    },
+    {
+      "wpl": "response.observed_total_body_bytes",
+      "wpl_value": 0,
+      "sdm_path": [
+        "facets",
+        "http",
+        "response",
+        "body_length"
+      ],
+      "expected_path": "facets.http.response.body_length",
+      "expected_value": 0,
+      "status": "mapped",
+      "note": "真实零长度，不是未知默认值；不造 body 空串或编码",
+      "evidence": "http-body-metadata-only.raw-log.json"
+    },
+    {
+      "wpl": "src_ip",
+      "wpl_value": "192.0.2.20",
+      "sdm_path": [
+        "subject",
+        "endpoint",
+        "ip"
+      ],
+      "expected_path": "subject.endpoint.ip",
+      "expected_value": "192.0.2.20",
+      "status": "mapped",
+      "note": "raw JSON path",
+      "evidence": "http-body-metadata-only.raw-log.json"
+    },
+    {
+      "wpl": "src_port",
+      "wpl_value": 53000,
+      "sdm_path": [
+        "subject",
+        "endpoint",
+        "port"
+      ],
+      "expected_path": "subject.endpoint.port",
+      "expected_value": 53000,
+      "status": "mapped",
+      "note": "raw JSON path",
+      "evidence": "http-body-metadata-only.raw-log.json"
+    },
+    {
+      "wpl": "dest_ip",
+      "wpl_value": "198.51.100.20",
+      "sdm_path": [
+        "object",
+        "endpoint",
+        "ip"
+      ],
+      "expected_path": "object.endpoint.ip",
+      "expected_value": "198.51.100.20",
+      "status": "mapped",
+      "note": "raw JSON path",
+      "evidence": "http-body-metadata-only.raw-log.json"
+    },
+    {
+      "wpl": "dest_port",
+      "wpl_value": 80,
+      "sdm_path": [
+        "object",
+        "endpoint",
+        "port"
+      ],
+      "expected_path": "object.endpoint.port",
+      "expected_value": 80,
+      "status": "mapped",
+      "note": "raw JSON path",
+      "evidence": "http-body-metadata-only.raw-log.json"
+    }
+  ],
+  "writer_rules": [
+    {
+      "source": "constant",
+      "target": "event_kind",
+      "value": "behavior"
+    },
+    {
+      "source": "constant",
+      "target": "meta.mapping_id",
+      "value": "probe-observation.http-body-metadata-only.behavior.v2"
+    },
+    {
+      "source": "constant",
+      "target": "behavior.layer",
+      "value": "network"
+    },
+    {
+      "source": "constant",
+      "target": "behavior.type",
+      "value": "flow"
+    },
+    {
+      "source": "constant",
+      "target": "behavior.operation",
+      "value": "http_request"
+    },
+    {
+      "source": "constant",
+      "target": "behavior.outcome",
+      "value": "observed"
+    },
+    {
+      "source": "constant",
+      "target": "observation.action",
+      "value": "record"
+    }
+  ],
+  "validation": {
+    "logical_schema": "passed",
+    "semantic_review": "candidate",
+    "physical_registry": "not_run",
+    "projection_consistency": "not_run",
+    "mapping_manifest": "not_run"
+  }
+}

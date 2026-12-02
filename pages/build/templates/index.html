@@ -139,14 +139,15 @@
     </a>
     <div class="nav-pages">
       <a href="index.html" class="cur">总览</a>
-      <a href="log-standard.html">日志标准</a>
+      <a href="log-standard.html">行为日志标准</a>
+      <a href="runtime-standard.html">运行日志标准</a>
       <a href="alert-standard.html">告警标准</a>
     </div>
     <span class="nav-sep"></span>
     <div class="nav-links" id="navLinks">
       <a href="#intro">模型总览</a>
       <a href="#why">为什么</a>
-      <a href="#standards">两套标准</a>
+      <a href="#standards">三套标准</a>
       <a href="#boundaries">语义边界</a>
       <a href="#advantages">核心优势</a>
       <a href="#docs">文档地图</a>
@@ -172,7 +173,8 @@
         <h3>完整介绍</h3>
         <p>怎么用：设计原则、模型、管道、实例。按阅读顺序走一遍。</p>
         <div class="entry-links">
-          <a href="log-standard.html#mode-guide">日志标准 →</a>
+          <a href="log-standard.html#mode-guide">行为日志 →</a>
+          <a href="runtime-standard.html#mode-guide">运行日志 →</a>
           <a href="alert-standard.html#mode-guide">告警标准 →</a>
         </div>
       </div>
@@ -181,7 +183,8 @@
         <h3>查标准</h3>
         <p>字段目录、枚举、行为契约。按路径或关键词检索。</p>
         <div class="entry-links">
-          <a href="log-standard.html#mode-ref">日志字段 / 枚举 →</a>
+          <a href="log-standard.html#mode-ref">行为字段 / 枚举 →</a>
+          <a href="runtime-standard.html#mode-ref">应用与组件字段 →</a>
           <a href="alert-standard.html#mode-ref">告警字段 / 表清单 →</a>
         </div>
       </div>
@@ -190,7 +193,8 @@
         <h3>版本变化</h3>
         <p>契约修订时间线：字段退役、枚举新增、规则修订、口径收口。</p>
         <div class="entry-links">
-          <a href="log-standard.html#mode-changes">日志修订 →</a>
+          <a href="log-standard.html#mode-changes">行为修订 →</a>
+          <a href="runtime-standard.html#mode-changes">运行修订 →</a>
           <a href="alert-standard.html#mode-changes">告警修订 →</a>
         </div>
       </div>
@@ -276,13 +280,13 @@
   </div>
 </section>
 
-<!-- ═══════════ 两套标准 ═══════════ -->
+<!-- ═══════════ 三套标准 ═══════════ -->
 <section class="sec" id="standards">
   <div class="wrap">
-    <div class="eyebrow reveal">Two Standards</div>
-    <h2 class="reveal">两套标准</h2>
-    <p class="lede reveal">各自独立成文、互以对方为边界：日志标准不含研判语义，告警标准不复制日志正文。</p>
-    <div class="grid g2">
+    <div class="eyebrow reveal">Three Standards</div>
+    <h2 class="reveal">三套标准</h2>
+    <p class="lede reveal">各自独立成文、互以对方为边界：行为日志聚焦安全事实，运行日志服务应用与组件排障，告警标准只引用事实而不复制原文。</p>
+    <div class="grid g3">
       <div class="std-card reveal">
         <div class="sc-tag"><span class="tag cyan">日志标准</span><span class="tag gray">sdm_event_behavior</span></div>
         <h3>行为事件表 sdm_event_behavior</h3>
@@ -308,6 +312,29 @@
         </div>
       </div>
       <div class="std-card reveal" data-d="1">
+        <div class="sc-tag"><span class="tag cyan">运行日志标准</span><span class="tag gray">app_log v2.0 · infra_log v1.0</span></div>
+        <h3>应用与基础组件日志</h3>
+        <p class="sc-sub">将业务应用（容器 + 非容器 + 统一收集）与数据库/中间件（含 Nginx 全量访问与错误）拆分为两张独立运行表。</p>
+        <p class="sc-q">回答：<b>应用与组件出了什么故障、慢在哪、上下文是什么</b>。</p>
+        <ul>
+          <li><b>app_log（应用日志）</b> — 去 K8s 中心化，以 <code>deploy_mode</code> + <code>instance_id</code> + <code>seq</code> 统一兼容容器与非容器</li>
+          <li><b>infra_log（基础组件日志）</b> — 区分 <code>server_error</code> / <code>query_error</code> / <code>slow</code> / <code>access</code>，支持 <code>duration_ms</code> 数值查询</li>
+          <li><b>共享底座</b> — 17 列同名对齐，统一 <code>extra</code> 嵌套 VARIANT 口袋，严禁顶层点号键</li>
+          <li><b>与行为表解耦</b> — 普通 INFO 与慢查不污染 <code>sdm_event_behavior</code>，按需经 <code>trace_id</code> / <code>raw_id</code> 联动</li>
+        </ul>
+        <div class="sc-stats">
+          <div><b>22</b><span>app_log 列</span></div>
+          <div><b>29</b><span>infra_log 列</span></div>
+          <div><b>17</b><span>共享底座列</span></div>
+        </div>
+        <div class="sc-btns">
+          <a class="btn btn-p" href="runtime-standard.html#mode-guide">讲解</a>
+          <a class="btn btn-s" href="runtime-standard.html#mode-ref">手册</a>
+          <a class="btn btn-s" href="runtime-standard.html#mode-changes">修订</a>
+          <a class="btn btn-s" href="../log-record/README.md">规范 README</a>
+        </div>
+      </div>
+      <div class="std-card reveal" data-d="2">
         <div class="sc-tag"><span class="tag violet">告警标准</span><span class="tag gray">v0.2 · 已通过评审</span></div>
         <h3>瘦主表 + 分层子表</h3>
         <p class="sc-sub">事实、检出、证据、实体、研判、案件、流转各归其位；AI 结论可解释、可追溯，且不可直接生效。</p>

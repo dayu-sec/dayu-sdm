@@ -1,0 +1,244 @@
+{
+  "sample": "http-other-probe.expected-sdm-event.behavior.json",
+  "mapping_id": "probe-observation.http-other-probe.behavior.v1",
+  "mapping_status": "synthetic_standard_target",
+  "contract": "07-sdm-event-behavior",
+  "note": "公开安全合成数据；不是现场日志或外仓运行证明。平台身份来自同名前缀 platform-context.json，标准 facet 来自 raw-log.json。",
+  "wpl_fields": 13,
+  "mapped": 13,
+  "source_private": 0,
+  "dropped": 0,
+  "rows": [
+    {
+      "wpl": "transport",
+      "wpl_value": "tcp",
+      "sdm_path": [
+        "facets",
+        "network",
+        "protocol"
+      ],
+      "expected_path": "facets.network.protocol",
+      "expected_value": "tcp",
+      "status": "mapped",
+      "note": "合成 raw JSON path；非已部署 WPL 字段",
+      "evidence": "http-other-probe.raw-log.json"
+    },
+    {
+      "wpl": "connection_id",
+      "wpl_value": "42",
+      "sdm_path": [
+        "facets",
+        "network",
+        "session_id"
+      ],
+      "expected_path": "facets.network.session_id",
+      "expected_value": "42",
+      "status": "mapped",
+      "note": "合成 raw JSON path；非已部署 WPL 字段",
+      "evidence": "http-other-probe.raw-log.json"
+    },
+    {
+      "wpl": "http_version",
+      "wpl_value": "HTTP/1.1",
+      "sdm_path": [
+        "facets",
+        "http",
+        "version"
+      ],
+      "expected_path": "facets.http.version",
+      "expected_value": "HTTP/1.1",
+      "status": "mapped",
+      "note": "合成 raw JSON path；非已部署 WPL 字段",
+      "evidence": "http-other-probe.raw-log.json"
+    },
+    {
+      "wpl": "transaction_sequence",
+      "wpl_value": "0",
+      "sdm_path": [
+        "facets",
+        "http",
+        "transaction_id"
+      ],
+      "expected_path": "facets.http.transaction_id",
+      "expected_value": "0",
+      "status": "mapped",
+      "note": "合成 raw JSON path；非已部署 WPL 字段",
+      "evidence": "http-other-probe.raw-log.json"
+    },
+    {
+      "wpl": "request.verb",
+      "wpl_value": "GET",
+      "sdm_path": [
+        "facets",
+        "http",
+        "request",
+        "method"
+      ],
+      "expected_path": "facets.http.request.method",
+      "expected_value": "GET",
+      "status": "mapped",
+      "note": "合成 raw JSON path；非已部署 WPL 字段",
+      "evidence": "http-other-probe.raw-log.json"
+    },
+    {
+      "wpl": "request.authority",
+      "wpl_value": "example.com",
+      "sdm_path": [
+        "facets",
+        "http",
+        "request",
+        "host"
+      ],
+      "expected_path": "facets.http.request.host",
+      "expected_value": "example.com",
+      "status": "mapped",
+      "note": "合成 raw JSON path；非已部署 WPL 字段",
+      "evidence": "http-other-probe.raw-log.json"
+    },
+    {
+      "wpl": "request.target",
+      "wpl_value": "/health",
+      "sdm_path": [
+        "facets",
+        "http",
+        "request",
+        "path"
+      ],
+      "expected_path": "facets.http.request.path",
+      "expected_value": "/health",
+      "status": "mapped",
+      "note": "合成 raw JSON path；非已部署 WPL 字段",
+      "evidence": "http-other-probe.raw-log.json"
+    },
+    {
+      "wpl": "response.status",
+      "wpl_value": 200,
+      "sdm_path": [
+        "facets",
+        "http",
+        "response",
+        "status_code"
+      ],
+      "expected_path": "facets.http.response.status_code",
+      "expected_value": 200,
+      "status": "mapped",
+      "note": "合成 raw JSON path；非已部署 WPL 字段",
+      "evidence": "http-other-probe.raw-log.json"
+    },
+    {
+      "wpl": "response.mime_type",
+      "wpl_value": "text/plain",
+      "sdm_path": [
+        "facets",
+        "http",
+        "response",
+        "content_type"
+      ],
+      "expected_path": "facets.http.response.content_type",
+      "expected_value": "text/plain",
+      "status": "mapped",
+      "note": "合成 raw JSON path；非已部署 WPL 字段",
+      "evidence": "http-other-probe.raw-log.json"
+    },
+    {
+      "wpl": "src_ip",
+      "wpl_value": "192.0.2.20",
+      "sdm_path": [
+        "subject",
+        "endpoint",
+        "ip"
+      ],
+      "expected_path": "subject.endpoint.ip",
+      "expected_value": "192.0.2.20",
+      "status": "mapped",
+      "note": "raw JSON path",
+      "evidence": "http-other-probe.raw-log.json"
+    },
+    {
+      "wpl": "src_port",
+      "wpl_value": 53000,
+      "sdm_path": [
+        "subject",
+        "endpoint",
+        "port"
+      ],
+      "expected_path": "subject.endpoint.port",
+      "expected_value": 53000,
+      "status": "mapped",
+      "note": "raw JSON path",
+      "evidence": "http-other-probe.raw-log.json"
+    },
+    {
+      "wpl": "dest_ip",
+      "wpl_value": "198.51.100.20",
+      "sdm_path": [
+        "object",
+        "endpoint",
+        "ip"
+      ],
+      "expected_path": "object.endpoint.ip",
+      "expected_value": "198.51.100.20",
+      "status": "mapped",
+      "note": "raw JSON path",
+      "evidence": "http-other-probe.raw-log.json"
+    },
+    {
+      "wpl": "dest_port",
+      "wpl_value": 80,
+      "sdm_path": [
+        "object",
+        "endpoint",
+        "port"
+      ],
+      "expected_path": "object.endpoint.port",
+      "expected_value": 80,
+      "status": "mapped",
+      "note": "raw JSON path",
+      "evidence": "http-other-probe.raw-log.json"
+    }
+  ],
+  "writer_rules": [
+    {
+      "source": "constant",
+      "target": "event_kind",
+      "value": "behavior"
+    },
+    {
+      "source": "constant",
+      "target": "meta.mapping_id",
+      "value": "probe-observation.http-other-probe.behavior.v1"
+    },
+    {
+      "source": "constant",
+      "target": "behavior.layer",
+      "value": "network"
+    },
+    {
+      "source": "constant",
+      "target": "behavior.type",
+      "value": "flow"
+    },
+    {
+      "source": "constant",
+      "target": "behavior.operation",
+      "value": "http_request"
+    },
+    {
+      "source": "constant",
+      "target": "behavior.outcome",
+      "value": "observed"
+    },
+    {
+      "source": "constant",
+      "target": "observation.action",
+      "value": "record"
+    }
+  ],
+  "validation": {
+    "logical_schema": "passed",
+    "semantic_review": "candidate",
+    "physical_registry": "not_run",
+    "projection_consistency": "not_run",
+    "mapping_manifest": "not_run"
+  }
+}

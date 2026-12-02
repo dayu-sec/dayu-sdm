@@ -1,0 +1,16 @@
+{
+  "timestamp": "2026-10-01T00:00:00Z",
+  "process": {
+    "guid": "example-worker-1",
+    "name": "example-worker",
+    "command_line": "/opt/example/worker --read-example",
+    "image_path": "/opt/example/worker"
+  },
+  "http": {
+    "response_headers": "Content-Type: text/plain\r\nX-Example: synthetic\r\n",
+    "response_body": "b2sK",
+    "response_body_encoding": "base64",
+    "original_response_bytes": 3,
+    "response_body_truncated": false
+  }
+}
