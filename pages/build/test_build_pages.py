@@ -110,6 +110,8 @@ class FieldCoverageTests(unittest.TestCase):
         self.assertIn("extra", infra_names)
         self.assertGreaterEqual(len(rt["app"]["samples"]), 2)
         self.assertGreaterEqual(len(rt["infra"]["samples"]), 2)
+        slot_names = {s["slot"] for s in rt["extraSlots"]}
+        self.assertTrue({"extra.k8s.*", "extra.business.*", "extra.db.*", "extra.http.*", "extra.mq.*", "extra.cache.*"} <= slot_names)
 
 
 if __name__ == "__main__":

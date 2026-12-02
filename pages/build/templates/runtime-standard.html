@@ -200,6 +200,42 @@ table.rt-tbl.guide-tbl td code{color:#c9edf5}
   background:rgba(255,255,255,.035);border:1px solid var(--line2);color:var(--t1);
 }
 
+/* ---------- extra 扩展槽位卡片 ---------- */
+.extra-rules{
+  border:1px solid var(--acc-line);border-radius:12px;background:var(--acc-dim);
+  padding:13px 16px;margin-bottom:16px;font-size:13px;color:var(--t1);line-height:1.65;
+}
+.extra-rules code{font-size:12px;padding:1px 5px}
+.slot-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:960px){.slot-grid{grid-template-columns:1fr}}
+.slot-card{
+  border:1px solid var(--line);border-radius:14px;background:var(--card);
+  overflow:hidden;display:flex;flex-direction:column;transition:border-color .2s;
+}
+.slot-card:hover{border-color:var(--line2)}
+.slot-head{
+  padding:15px 18px 12px;border-bottom:1px solid var(--line);
+  background:rgba(255,255,255,.02);
+}
+.slot-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px}
+.slot-path{font:600 14px var(--mono);color:#c9edf5}
+.slot-tbl-tag{
+  font:600 11px var(--mono);padding:2px 8px;border-radius:6px;
+  border:1px solid var(--acc-line);background:var(--acc-dim);color:var(--acc);
+}
+.slot-tbl-tag.infra{color:#c4b5fd;background:rgba(167,139,250,.1);border-color:rgba(167,139,250,.28)}
+.slot-meta{font-size:12.5px;color:var(--t3)}
+.slot-meta b{color:var(--t2);font-weight:600}
+table.slot-tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+table.slot-tbl td{padding:8px 16px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55;color:var(--t2)}
+table.slot-tbl tr:last-child td{border-bottom:none}
+table.slot-tbl td.sk{font:500 12px var(--mono);color:#c9edf5;white-space:nowrap;width:155px}
+table.slot-tbl td.st{font:400 11.5px var(--mono);color:var(--t3);white-space:nowrap;width:68px}
+a.extra-jump{
+  display:inline-block;margin-left:8px;font:500 11.5px var(--mono);color:var(--acc);
+}
+a.extra-jump:hover{text-decoration:underline}
+
 /* ---------- DDL & 样例代码块 ---------- */
 .ddl-switch{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 .code-box{border:1px solid var(--line);border-radius:14px;background:#0a0d14;margin-bottom:18px;overflow:hidden}
@@ -403,6 +439,7 @@ table.rt-tbl.guide-tbl td code{color:#c9edf5}
     <div class="rt-tabs" id="rtTabs">
       <button type="button" class="rt-tab on" data-tab="app">app_log 字段 <span class="pill-n" id="cntApp">22</span></button>
       <button type="button" class="rt-tab" data-tab="infra">infra_log 字段 <span class="pill-n" id="cntInfra">29</span></button>
+      <button type="button" class="rt-tab" data-tab="extra">extra 扩展字段 <span class="pill-n" id="cntSlots">11</span></button>
       <button type="button" class="rt-tab" data-tab="enums">枚举闭集 <span class="pill-n" id="cntEnums">8</span></button>
       <button type="button" class="rt-tab" data-tab="ddl">Doris DDL &amp; 样例 JSON</button>
     </div>
@@ -439,6 +476,25 @@ table.rt-tbl.guide-tbl td code{color:#c9edf5}
       </div>
       <div class="tbl-wrap"><table class="rt-tbl"><thead><tr><th>#</th><th>列名</th><th>物理类型</th><th>必填</th><th>索引</th><th>说明</th></tr></thead><tbody id="tbInfra"></tbody></table></div>
       <div class="tbl-legend"><span><i class="sh-dot"></i>带青色圆点表示两表共享公共底座列</span></div>
+    </div>
+
+    <div class="rt-panel" id="panel-extra">
+      <div class="extra-rules">
+        <strong>extra 约束：</strong>① 必须为纯嵌套 JSON 对象（JSON Schema 已禁止顶层点号字面量键如 <code>{"k8s.pod_name":"x"}</code>）；② 禁止重复写入已有标量列，禁止再存一份 <code>body</code>；③ 某扩展键成为高频过滤条件后再通过 Doris <code>light_schema_change</code> 升为标量列。
+      </div>
+      <div class="cat-bar">
+        <label class="cat-search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="text" id="qExtra" placeholder="按槽位名（如 db / http / k8s）、子键或说明检索扩展字段…">
+        </label>
+        <div class="filter-chips" id="fExtra">
+          <button type="button" class="f-chip on" data-t="all">全部</button>
+          <button type="button" class="f-chip" data-t="app_log">app_log</button>
+          <button type="button" class="f-chip" data-t="infra_log">infra_log</button>
+        </div>
+        <span class="cat-count" id="qExtraCnt"></span>
+      </div>
+      <div class="slot-grid" id="slotGrid"></div>
     </div>
 
     <div class="rt-panel" id="panel-enums">
@@ -494,13 +550,19 @@ function syncHashMode(){
 syncHashMode();
 window.addEventListener('hashchange', syncHashMode);
 
+function switchRefTab(t){
+  document.querySelectorAll('#rtTabs .rt-tab').forEach(x=>x.classList.toggle('on',x.dataset.tab===t));
+  document.querySelectorAll('.rt-panel').forEach(p=>p.classList.toggle('on',p.id==='panel-'+t));
+}
 document.querySelectorAll('#rtTabs .rt-tab').forEach(btn=>{
-  btn.addEventListener('click',()=>{
-    const t=btn.dataset.tab;
-    document.querySelectorAll('#rtTabs .rt-tab').forEach(x=>x.classList.toggle('on',x.dataset.tab===t));
-    document.querySelectorAll('.rt-panel').forEach(p=>p.classList.toggle('on',p.id==='panel-'+t));
-  });
+  btn.addEventListener('click',()=>switchRefTab(btn.dataset.tab));
 });
+function jumpToExtra(tbl){
+  switchRefTab('extra');
+  const btn=document.querySelector(`#fExtra .f-chip[data-t="${tbl}"]`);
+  if(btn) btn.click();
+  document.getElementById('ref-top').scrollIntoView({behavior:'smooth'});
+}
 
 function renderIdxBadges(idx){
   if(!idx || idx==='—') return '<span style="color:var(--t3)">—</span>';
@@ -510,7 +572,7 @@ function renderIdxBadges(idx){
   }).join('');
 }
 
-function makeTableController(list, sharedSet, tbId, qId, fId, cntId){
+function makeTableController(tableName, list, sharedSet, tbId, qId, fId, cntId){
   const state={q:'', filters:new Set()};
   function draw(){
     const kw=state.q.trim().toLowerCase();
@@ -529,7 +591,7 @@ function makeTableController(list, sharedSet, tbId, qId, fId, cntId){
         <td class="c-type"><code>${esc(c.type)}</code></td>
         <td>${c.required?'<span class="badge-req">必填</span>':'<span class="badge-opt">可空</span>'}</td>
         <td>${renderIdxBadges(c.index)}</td>
-        <td class="c-desc">${esc(c.desc)}</td>
+        <td class="c-desc">${esc(c.desc)}${c.name==='extra'?`<a class="extra-jump" href="#panel-extra" onclick="jumpToExtra('${tableName}');return false;">查看扩展字段 →</a>`:''}</td>
       </tr>`).join('') || '<tr><td colspan="6" style="text-align:center;padding:28px;color:var(--t3)">无匹配字段</td></tr>';
   }
   document.getElementById(qId).addEventListener('input',e=>{state.q=e.target.value;draw();});
@@ -560,10 +622,47 @@ function copyText(btn, text){
   document.getElementById('txtSharedCols').textContent=RT_DATA.sharedCols??sharedSet.size;
   document.getElementById('cntApp').textContent=app.cols.length;
   document.getElementById('cntInfra').textContent=infra.cols.length;
+  document.getElementById('cntSlots').textContent=(RT_DATA.extraSlots||[]).length;
   document.getElementById('cntEnums').textContent=(RT_DATA.enums||[]).length;
 
-  makeTableController(app.cols, sharedSet, 'tbApp', 'qApp', 'fApp', 'qAppCnt');
-  makeTableController(infra.cols, sharedSet, 'tbInfra', 'qInfra', 'fInfra', 'qInfraCnt');
+  makeTableController('app_log', app.cols, sharedSet, 'tbApp', 'qApp', 'fApp', 'qAppCnt');
+  makeTableController('infra_log', infra.cols, sharedSet, 'tbInfra', 'qInfra', 'fInfra', 'qInfraCnt');
+
+  const slots=RT_DATA.extraSlots||[];
+  const exState={q:'', tbl:'all'};
+  function drawSlots(){
+    const kw=exState.q.trim().toLowerCase();
+    const list=slots.filter(s=>{
+      if(exState.tbl!=='all' && s.table!==exState.tbl) return false;
+      if(!kw) return true;
+      const hay=(s.slot+' '+s.title+' '+s.scene+' '+s.fields.map(f=>f.key+' '+f.type+' '+f.desc).join(' ')).toLowerCase();
+      return hay.includes(kw);
+    });
+    document.getElementById('qExtraCnt').textContent=`显示 ${list.length} / ${slots.length} 组槽位`;
+    document.getElementById('slotGrid').innerHTML=list.map(s=>`
+      <div class="slot-card">
+        <div class="slot-head">
+          <div class="slot-top">
+            <span class="slot-path">${esc(s.slot)}</span>
+            <span class="slot-tbl-tag ${s.table==='infra_log'?'infra':''}">${esc(s.table)}</span>
+          </div>
+          <div class="slot-meta"><b>${esc(s.title)}</b> · ${esc(s.scene)}</div>
+        </div>
+        <table class="slot-tbl"><tbody>
+          ${s.fields.map(f=>`<tr><td class="sk">${esc(f.key)}</td><td class="st">${esc(f.type)}</td><td>${esc(f.desc)}</td></tr>`).join('')}
+        </tbody></table>
+      </div>`).join('') || '<div class="card" style="grid-column:1/-1;text-align:center;color:var(--t3)">无匹配扩展槽位</div>';
+  }
+  document.getElementById('qExtra').addEventListener('input',e=>{exState.q=e.target.value;drawSlots();});
+  document.querySelectorAll('#fExtra .f-chip').forEach(ch=>{
+    ch.addEventListener('click',()=>{
+      document.querySelectorAll('#fExtra .f-chip').forEach(x=>x.classList.remove('on'));
+      ch.classList.add('on');
+      exState.tbl=ch.dataset.t;
+      drawSlots();
+    });
+  });
+  drawSlots();
 
   document.getElementById('enumGrid').innerHTML=(RT_DATA.enums||[]).map(en=>`
     <div class="enum-card">

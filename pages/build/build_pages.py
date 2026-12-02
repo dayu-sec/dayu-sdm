@@ -831,11 +831,135 @@ def runtime_data() -> dict:
         dict(field="severity", scope="两表共享（可空）", desc="归一化日志级别", values=[v for v in app_props["severity"]["enum"] if v is not None]),
     ]
     shared_cols = len({c["name"] for c in app["cols"]} & {c["name"] for c in infra["cols"]})
+    extra_slots = [
+        dict(
+            table="app_log", slot="extra.k8s.*", title="Kubernetes 容器细节",
+            scene="deploy_mode = k8s",
+            fields=[
+                dict(key="pod_name", type="string", desc="Pod 名称（与 instance_id 区分，保留原始 Pod 名）"),
+                dict(key="pod_uid", type="string", desc="Pod UID，用于区分同名重建实例"),
+                dict(key="container_name", type="string", desc="容器名称"),
+                dict(key="container_id", type="string", desc="64 位容器 ID"),
+                dict(key="container_image", type="string", desc="完整镜像地址与 tag"),
+                dict(key="pod_ip", type="string", desc="Pod IP（采集端具备时写入）"),
+            ],
+        ),
+        dict(
+            table="app_log", slot="extra.docker.*", title="Docker 容器细节",
+            scene="deploy_mode = docker",
+            fields=[
+                dict(key="container_name", type="string", desc="Docker 容器名"),
+                dict(key="container_id", type="string", desc="容器 ID"),
+                dict(key="container_image", type="string", desc="镜像名称与 tag"),
+            ],
+        ),
+        dict(
+            table="app_log", slot="extra.log.*", title="日志流与截断元数据",
+            scene="所有 app_log 通用",
+            fields=[
+                dict(key="iostream", type="string", desc="容器输出流：stdout / stderr（不用于猜测 severity）"),
+                dict(key="logger", type="string", desc="应用 Logger / 类名（如 com.example.OrderService）"),
+                dict(key="thread", type="string", desc="线程名或协程标识"),
+                dict(key="truncated", type="boolean", desc="单条超过 1 MiB 触发截断时置 true"),
+                dict(key="original_length", type="integer", desc="截断前原始字节数"),
+            ],
+        ),
+        dict(
+            table="app_log", slot="extra.process.*", title="非容器进程与 systemd 细节",
+            scene="deploy_mode = host",
+            fields=[
+                dict(key="pid", type="integer", desc="操作系统进程 PID"),
+                dict(key="executable", type="string", desc="进程可执行文件路径"),
+                dict(key="systemd_unit", type="string", desc="systemd 托管服务的 unit 名（如 order-api.service）"),
+            ],
+        ),
+        dict(
+            table="app_log", slot="extra.trace.*", title="链路与请求补充",
+            scene="微服务 / Web 应用",
+            fields=[
+                dict(key="span_id", type="string", desc="当前 Span ID"),
+                dict(key="request_id", type="string", desc="应用原始请求 ID（与 W3C trace_id 区分留证）"),
+            ],
+        ),
+        dict(
+            table="app_log", slot="extra.business.*", title="业务单据语义槽",
+            scene="log_domain = business（业务旅程与错误码）",
+            fields=[
+                dict(key="entity_id", type="string", desc="业务单据主键（订单号、工单号、审批单号等）"),
+                dict(key="entity_type", type="string", desc="单据类型（如 order / ticket / approval）"),
+                dict(key="stage", type="string", desc="业务履约阶段（如 created / paid / approved）"),
+                dict(key="status", type="string", desc="阶段执行状态（SUCCESS / FAILED）"),
+                dict(key="error_code", type="string", desc="稳定业务错误码（如 LOCK_TIMEOUT / INSUFFICIENT_STOCK）"),
+            ],
+        ),
+        dict(
+            table="infra_log", slot="extra.db.*", title="数据库细节",
+            scene="component_category = database（MySQL / PostgreSQL / Doris / Oracle）",
+            fields=[
+                dict(key="database", type="string", desc="目标数据库名"),
+                dict(key="table", type="string", desc="目标表名（可解析时填）"),
+                dict(key="user", type="string", desc="数据库账号（与 actor 对齐留证）"),
+                dict(key="application_name", type="string", desc="客户端声明的应用名（如 PG application_name）"),
+                dict(key="backend_type", type="string", desc="数据库后台进程类型（如 client backend / autovacuum）"),
+                dict(key="sqlstate", type="string", desc="标准 5 位 SQLSTATE（如 23505 / 40P01 / 00000）"),
+                dict(key="lock_time_ms", type="number", desc="锁等待耗时（毫秒）"),
+                dict(key="rows_examined", type="integer", desc="扫描行数（慢查询优化关键指标）"),
+                dict(key="rows_sent", type="integer", desc="返回行数"),
+            ],
+        ),
+        dict(
+            table="infra_log", slot="extra.http.*", title="网关与代理 HTTP 细节",
+            scene="component_category = gateway（Nginx / APISIX / Envoy）",
+            fields=[
+                dict(key="protocol", type="string", desc="HTTP 协议版本（如 HTTP/1.1 / HTTP/2）"),
+                dict(key="time_local", type="string", desc="日志原始时间串（仅留证，排序用 occur_time）"),
+                dict(key="bytes", type="integer", desc="响应体字节数"),
+                dict(key="referer", type="string", desc="来源 Referer 原文"),
+                dict(key="user_agent", type="string", desc="客户端 User-Agent 原文"),
+                dict(key="x_forwarded_for", type="string", desc="代理链路 X-Forwarded-For 原文（仅留证）"),
+                dict(key="upstream", type="string", desc="后端上游节点地址（如 198.51.100.4:8080）"),
+                dict(key="upstream_status", type="string", desc="上游返回状态码"),
+                dict(key="upstream_latency_ms", type="number", desc="上游响应耗时（毫秒）"),
+            ],
+        ),
+        dict(
+            table="infra_log", slot="extra.mq.*", title="消息队列细节",
+            scene="component_category = mq（Kafka / RabbitMQ / RocketMQ）",
+            fields=[
+                dict(key="topic", type="string", desc="Topic 或 Exchange / Queue 名称"),
+                dict(key="partition", type="integer", desc="分区编号"),
+                dict(key="offset", type="integer", desc="消息偏移量"),
+                dict(key="consumer_group", type="string", desc="消费组名"),
+                dict(key="broker_id", type="string", desc="Broker 节点 ID"),
+            ],
+        ),
+        dict(
+            table="infra_log", slot="extra.cache.*", title="缓存组件细节",
+            scene="component_category = cache（Redis / Memcached / Valkey）",
+            fields=[
+                dict(key="db_index", type="integer", desc="逻辑库编号（如 Redis DB 0..15）"),
+                dict(key="key_prefix", type="string", desc="脱敏后的 Key 前缀（避免高基数完整 Key）"),
+                dict(key="command", type="string", desc="完整命令名或参数摘要（如 HGETALL / KEYS）"),
+            ],
+        ),
+        dict(
+            table="infra_log", slot="extra.runtime.*", title="组件底层部署细节",
+            scene="所有 infra_log 通用",
+            fields=[
+                dict(key="k8s.*", type="object", desc="K8s 部署时的 pod_name / pod_uid / container_name / container_image"),
+                dict(key="docker.*", type="object", desc="Docker 部署时的 container_name / container_id / container_image"),
+                dict(key="cloud.*", type="object", desc="云托管实例信息（region / provider / instance_arn）"),
+                dict(key="log.file.name", type="string", desc="来源日志文件路径（如 /var/log/postgresql/*.csv）"),
+                dict(key="log.iostream", type="string", desc="容器流：stdout / stderr"),
+            ],
+        ),
+    ]
     return dict(
         app=dict(cols=app["cols"], ddl=app["ddl"], samples=app["samples"]),
         infra=dict(cols=infra["cols"], ddl=infra["ddl"], samples=infra["samples"]),
         sharedCols=shared_cols,
         enums=enums,
+        extraSlots=extra_slots,
     )
 
 
