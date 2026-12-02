@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://cnb.cool/dy-sec/soloutions/dayu-sec/SDM2.0/log-record/contracts/infra-log.schema.json",
+  "$id": "https://sdm2.local/schemas/infra-log.schema.json",
   "title": "infra_log",
   "description": "runtime_log.infra_log (v1.0) Kafka 写入契约。覆盖数据库、缓存、消息队列、网关、搜索引擎、存储、配置/注册中心等基础软件组件日志（含 Nginx 全量访问与错误日志；不含宿主机常规 OS 噪音与安全行为检测事件）。occur_time/ingest_time 为 unix 毫秒正整数；表内为 DATETIME(3) UTC。",
   "type": "object",

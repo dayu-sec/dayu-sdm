@@ -101,6 +101,7 @@ class FieldCoverageTests(unittest.TestCase):
         infra_names = [c["name"] for c in rt["infra"]["cols"]]
         self.assertEqual(len(app_names), 22)
         self.assertEqual(len(infra_names), 29)
+        self.assertEqual(rt["sharedCols"], 18)
         self.assertEqual(app_names[:3], ["tenant_id", "occur_time", "raw_id"])
         self.assertEqual(infra_names[:3], ["tenant_id", "occur_time", "raw_id"])
         self.assertIn("instance_id", app_names)

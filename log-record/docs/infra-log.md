@@ -20,7 +20,7 @@
 - 自研业务/平台网关代码日志（如 `wist-gateway` 应用日志）→ 进 [app_log](app-log.md)；
 - 宿主机常规 OS 噪音（systemd/syslog 普通心跳）→ 默认不采；
 - 安全检测与合规行为事实（WAF 拦截、入侵检测、账号爆破、高危安全审计）→ 进 `sdm_event_behavior` + `raw_log`。
-  - 对于同时具有运维与安全价值的日志（如数据库鉴权失败、高危 DDL），允许在 `wp-rules-center` 一源双出，并以相同 `raw_id` 建立关联。
+  - 对于同时具有运维与安全价值的日志（如数据库鉴权失败、高危 DDL），允许在解析/富化规则层一源双出，并以相同 `raw_id` 建立关联。
 
 > 若后续某生产环境全量 HTTP Access Log 达到日均数千万~亿级，可按独立吞吐门槛将 `log_kind = 'access'` 拆出独立 `access_log` 表，字段口径保持一致。
 

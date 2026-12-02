@@ -704,7 +704,7 @@ def build_log_page(base_css: str, data: dict, changes_html: str) -> str:
     return out
 
 
-def build_landing(base_css: str, stats: dict) -> str:
+def build_landing(base_css: str, stats: dict, rt_data: dict) -> str:
     tpl = (TEMPLATES / "index.html").read_text(encoding="utf-8")
     out = (tpl
            .replace("/*__BASE_CSS__*/", base_css)
@@ -712,6 +712,9 @@ def build_landing(base_css: str, stats: dict) -> str:
            .replace("__STAT_LOGICAL__", str(stats["logical"]))
            .replace("__STAT_VENDORS__", str(stats["vendors"]))
            .replace("__STAT_TYPES__", str(stats["types"]) + "+")
+           .replace("__STAT_RT_APP__", str(len(rt_data["app"]["cols"])))
+           .replace("__STAT_RT_INFRA__", str(len(rt_data["infra"]["cols"])))
+           .replace("__STAT_RT_SHARED__", str(rt_data["sharedCols"]))
            .replace("__BUILD_DATE__", str(datetime.date.today())))
     return out
 
@@ -827,9 +830,11 @@ def runtime_data() -> dict:
         dict(field="log_kind", scope="infra_log（必填）", desc="组件日志性质（区分组件故障与查询报错）", values=infra_props["log_kind"]["enum"]),
         dict(field="severity", scope="两表共享（可空）", desc="归一化日志级别", values=[v for v in app_props["severity"]["enum"] if v is not None]),
     ]
+    shared_cols = len({c["name"] for c in app["cols"]} & {c["name"] for c in infra["cols"]})
     return dict(
         app=dict(cols=app["cols"], ddl=app["ddl"], samples=app["samples"]),
         infra=dict(cols=infra["cols"], ddl=infra["ddl"], samples=infra["samples"]),
+        sharedCols=shared_cols,
         enums=enums,
     )
 
@@ -916,7 +921,7 @@ def main() -> None:
     pages = {
         BUILD / "log-standard.html": build_log_page(base_css, data, render_changes("日志")),
         BUILD / "runtime-standard.html": build_runtime_page(base_css, rt_data, render_changes("运行日志")),
-        BUILD / "index.html": build_landing(base_css, stats),
+        BUILD / "index.html": build_landing(base_css, stats, rt_data),
         BUILD / "alert-standard.html": build_alert_page(render_changes("告警")),
     }
     for path, content in pages.items():
@@ -929,6 +934,7 @@ def main() -> None:
         text = path.read_text(encoding="utf-8")
         for marker in ("__BASE_CSS__", "__DATA__", "__RUNTIME_DATA__", "__BUILD_DATE__",
                        "__STAT_PHYSICAL__", "__STAT_LOGICAL__", "__STAT_VENDORS__", "__STAT_TYPES__",
+                       "__STAT_RT_APP__", "__STAT_RT_INFRA__", "__STAT_RT_SHARED__",
                        "__CHANGES__"):
             if marker in text:
                 problems.append(f"{path.name}: marker {marker} not replaced")

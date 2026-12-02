@@ -7,7 +7,7 @@
       "version": "运行日志标准 v2.0 / v1.0（预览版）",
       "type": "标准发布",
       "title": "发布 runtime_log.app_log（v2.0）与 runtime_log.infra_log（v1.0）双表标准",
-      "desc": "将原强绑定 K8s 且混装应用与组件的 log_record 拆分为两张独立运行日志表：app_log 采用 deploy_mode / source_type / log_domain 三正交维度与 instance_id / seq / log_source，统一兼容容器、非容器与统一收集日志；infra_log 专责数据库、缓存、MQ、网关（含 Nginx 全量访问与错误）等基础软件组件，区分 server_error 与 query_error，两表共享 17 列公共底座与统一 extra 嵌套口袋。",
+      "desc": "将原强绑定 K8s 且混装应用与组件的 log_record 拆分为两张独立运行日志表：app_log 采用 deploy_mode / source_type / log_domain 三正交维度与 instance_id / seq / log_source，统一兼容容器、非容器与统一收集日志；infra_log 专责数据库、缓存、MQ、网关（含 Nginx 全量访问与错误）等基础软件组件，区分 server_error 与 query_error，两表共享 18 列公共底座（17 标量 + extra 嵌套口袋）。",
       "impact": "新增 app-log / infra-log JSON Schema、020/021/030/031 Doris DDL 与 Routine Load 及独立 Kafka Topic；不影响安全行为域 sdm_event_behavior 与 prod-apply.manifest",
       "links": [
         [

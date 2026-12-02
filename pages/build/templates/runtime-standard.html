@@ -143,7 +143,7 @@ table.rt-tbl td code{font:500 12.5px var(--mono);color:var(--t1)}
     <div class="hero-stats reveal in" data-d="3">
       <div class="stat"><b id="stAppCols">—</b><span>app_log 列（含 extra）</span></div>
       <div class="stat"><b id="stInfraCols">—</b><span>infra_log 列（含 extra）</span></div>
-      <div class="stat"><b>17</b><span>共享公共底座列</span></div>
+      <div class="stat"><b id="stSharedCols">—</b><span>共享公共底座列</span></div>
       <div class="stat"><b>2</b><span>独立 Kafka Topic</span></div>
     </div>
   </div>
@@ -212,7 +212,7 @@ table.rt-tbl td code{font:500 12.5px var(--mono);color:var(--t1)}
       </div>
       <div class="card reveal" data-d="3">
         <span class="num">04 · 统一 extra 嵌套口袋</span>
-        <h3>两表共享 17 列底座与一致扩展风格</h3>
+        <h3>两表共享 <span id="txtSharedCols">18</span> 列底座与一致扩展风格</h3>
         <p>两张表均采用 <code>extra</code> VARIANT 嵌套 JSON（Schema 强制禁止顶层点号字面量键），<code>cluster_name</code> 统一指基础设施集群、<code>service_name</code> 统一指逻辑服务/站点/组件集群名，消除跨表记忆负担。</p>
       </div>
     </div>
@@ -324,8 +324,13 @@ function setMode(m){
   window.scrollTo({top:0,behavior:'smooth'});
 }
 document.querySelectorAll('#modeSwitch button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.md)));
-if(location.hash==='#mode-ref') setMode('ref');
-else if(location.hash==='#mode-changes') setMode('changes');
+function syncHashMode(){
+  if(location.hash==='#mode-ref') setMode('ref');
+  else if(location.hash==='#mode-changes') setMode('changes');
+  else if(location.hash==='#mode-guide') setMode('guide');
+}
+syncHashMode();
+window.addEventListener('hashchange', syncHashMode);
 
 document.querySelectorAll('#rtTabs .rt-tab').forEach(btn=>{
   btn.addEventListener('click',()=>{
@@ -359,6 +364,8 @@ function copyText(btn, text){
   const infra=RT_DATA.infra||{cols:[],ddl:'',samples:[]};
   document.getElementById('stAppCols').textContent=app.cols.length;
   document.getElementById('stInfraCols').textContent=infra.cols.length;
+  document.getElementById('stSharedCols').textContent=RT_DATA.sharedCols??18;
+  document.getElementById('txtSharedCols').textContent=RT_DATA.sharedCols??18;
   document.getElementById('cntApp').textContent=app.cols.length;
   document.getElementById('cntInfra').textContent=infra.cols.length;
 

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://cnb.cool/dy-sec/soloutions/dayu-sec/SDM2.0/log-record/contracts/app-log.schema.json",
+  "$id": "https://sdm2.local/schemas/app-log.schema.json",
   "title": "app_log",
   "description": "runtime_log.app_log (v2.0) Kafka 写入契约。覆盖容器化应用、非容器化应用与统一收集的通用日志。occur_time/ingest_time 为 unix 毫秒（正整数）；表内为 DATETIME(3) UTC。平台自身 tenant_id 固定 dayu-sec。",
   "type": "object",
