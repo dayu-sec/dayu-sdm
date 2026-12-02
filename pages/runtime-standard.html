@@ -473,11 +473,12 @@ body[data-mode="changes"] #navLinks a[data-m]:not([data-m~="changes"]):not([data
 .field-jump{transition:border-color .2s}.field-jump:hover{border-color:var(--acc-line,#8ab)}.field-flash{animation:fieldFlash 1.6s ease 1}@keyframes fieldFlash{0%,100%{background:transparent}30%{background:var(--acc-dim,#e8f0ff)}}
 
 
+/* ---------- 顶栏导航 ---------- */
 .nav-pages{display:flex;align-items:center;gap:2px;flex-shrink:0}
 .nav-pages a{
   font:500 12px var(--mono);color:var(--t3);
-  padding:5px 10px;border-radius:8px;white-space:nowrap;
-  border:1px solid transparent;transition:color .2s,border-color .2s;
+  padding:5px 9px;border-radius:8px;white-space:nowrap;
+  border:1px solid transparent;transition:color .2s,border-color .2s,background .2s;
 }
 .nav-pages a:hover{color:var(--t1)}
 .nav-pages a.cur{color:var(--acc);border-color:var(--acc-line);background:var(--acc-dim)}
@@ -498,56 +499,190 @@ body[data-mode="ref"] [data-m="changes"]{display:none!important}
 body[data-mode="changes"] [data-m="guide"],
 body[data-mode="changes"] [data-m="ref"]{display:none!important}
 
-.rt-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 18px}
-.rt-tab{
-  font:500 13px var(--mono);color:var(--t2);background:var(--card);
-  border:1px solid var(--line);border-radius:10px;padding:8px 16px;cursor:pointer;
-  transition:border-color .2s,color .2s,background .2s;
+/* ---------- Hero：避免孤字折行；手册/修订模式自动收紧首屏 ---------- */
+.hero h1{
+  font-size:clamp(34px,4.8vw,62px);
+  line-height:1.12;
+  letter-spacing:-.03em;
 }
-.rt-tab:hover{color:var(--t1);border-color:var(--line2)}
+.hero h1 .g{white-space:nowrap}
+.hero-sub{max-width:740px}
+.hero-sub code{font-size:12.5px;padding:1px 6px}
+.hero-cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:26px 0 36px}
+
+body[data-mode="ref"] .hero,
+body[data-mode="changes"] .hero{
+  min-height:auto;
+  padding:96px 0 36px;
+}
+body[data-mode="ref"] .hero h1,
+body[data-mode="changes"] .hero h1{
+  font-size:clamp(28px,3.4vw,42px);
+  margin-bottom:10px;
+}
+body[data-mode="ref"] .hero-sub,
+body[data-mode="changes"] .hero-sub{
+  font-size:14.5px;
+  margin-bottom:0;
+}
+body[data-mode="ref"] .hero-cta,
+body[data-mode="ref"] .hero-stats,
+body[data-mode="changes"] .hero-cta,
+body[data-mode="changes"] .hero-stats{display:none}
+body[data-mode="ref"] #ref-top,
+body[data-mode="changes"] #changes-top{padding-top:34px}
+
+.sec .lede{max-width:min(1080px,100%)}
+
+/* ---------- 讲解区卡片增强 ---------- */
+.spec-code-block{
+  margin-top:12px;padding:12px 14px;border-radius:10px;
+  background:rgba(255,255,255,.025);border:1px solid var(--line);
+  font:400 12.5px/1.85 var(--mono);color:#c9edf5;
+  overflow-x:auto;
+}
+.spec-code-block .k{color:var(--t3);display:inline-block;width:72px}
+.corr-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.corr-list li{
+  padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.02);
+  font-size:13.5px;color:var(--t2);line-height:1.6;
+}
+.corr-list li b{color:var(--t1)}
+.corr-list li code{font-size:12px;padding:1px 5px}
+
+/* ---------- 手册区二级 Tab 与搜索过滤栏 ---------- */
+.rt-tabs{
+  display:inline-flex;gap:4px;flex-wrap:wrap;
+  padding:4px;border:1px solid var(--line);border-radius:12px;
+  background:rgba(255,255,255,.02);margin:18px 0 18px;
+}
+.rt-tab{
+  font:500 13px var(--mono);color:var(--t2);background:transparent;
+  border:1px solid transparent;border-radius:9px;padding:8px 15px;cursor:pointer;
+  transition:border-color .2s,color .2s,background .2s;
+  display:inline-flex;align-items:center;gap:7px;
+}
+.rt-tab .pill-n{
+  font:600 11px var(--mono);padding:1px 6px;border-radius:6px;
+  background:rgba(255,255,255,.06);color:var(--t3);
+}
+.rt-tab:hover{color:var(--t1)}
 .rt-tab.on{color:var(--acc);border-color:var(--acc-line);background:var(--acc-dim)}
+.rt-tab.on .pill-n{background:rgba(142,240,251,.14);color:var(--acc)}
 .rt-panel{display:none}
 .rt-panel.on{display:block}
 
-.search-bar{
-  display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 16px;
+.cat-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.cat-search{
+  flex:1;min-width:240px;display:flex;align-items:center;gap:10px;
+  border:1px solid var(--line);border-radius:12px;background:var(--card);padding:9px 14px;
+  transition:border-color .2s,box-shadow .2s;
 }
-.search-bar input{
-  flex:1;min-width:240px;padding:10px 14px;border-radius:10px;
-  border:1px solid var(--line2);background:var(--card);color:var(--t1);
-  font:400 13.5px var(--mono);outline:none;
+.cat-search:focus-within{border-color:var(--acc-line);box-shadow:0 0 0 3px rgba(142,240,251,.08)}
+.cat-search svg{flex-shrink:0;opacity:.55}
+.cat-search input{flex:1;background:none;border:none;outline:none;color:var(--t1);font:400 13.5px var(--sans)}
+.cat-search input::placeholder{color:var(--t3)}
+.filter-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.f-chip{
+  font:500 12px var(--mono);color:var(--t2);background:var(--card);
+  border:1px solid var(--line);border-radius:9px;padding:7px 12px;cursor:pointer;
+  transition:border-color .2s,color .2s,background .2s;
 }
-.search-bar input:focus{border-color:var(--acc-line)}
-.search-bar .cnt{font:500 12px var(--mono);color:var(--t3)}
+.f-chip:hover{color:var(--t1);border-color:var(--line2)}
+.f-chip.on{color:var(--acc);border-color:var(--acc-line);background:var(--acc-dim)}
+.cat-count{font:500 12px var(--mono);color:var(--t3);white-space:nowrap;margin-left:auto}
 
+/* ---------- 精致无噪音数据表（对齐 log-standard.html） ---------- */
 .tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card)}
-table.rt-tbl{width:100%;border-collapse:collapse;min-width:720px;font-size:13.5px}
+table.rt-tbl{width:100%;border-collapse:collapse;min-width:740px;font-size:13px}
 table.rt-tbl th{
-  text-align:left;padding:11px 14px;font:600 11.5px var(--mono);letter-spacing:.08em;
+  text-align:left;padding:11px 14px;font:600 11px var(--mono);letter-spacing:.08em;
   text-transform:uppercase;color:var(--t3);border-bottom:1px solid var(--line2);
-  background:rgba(255,255,255,.02);
+  background:rgba(255,255,255,.025);white-space:nowrap;
 }
-table.rt-tbl td{padding:10px 14px;border-bottom:1px solid var(--line);color:var(--t2);vertical-align:top;line-height:1.55}
+table.rt-tbl td{
+  padding:10px 14px;border-bottom:1px solid var(--line);color:var(--t2);
+  vertical-align:middle;line-height:1.55;
+}
+table.rt-tbl tbody tr{transition:background .15s}
+table.rt-tbl tbody tr:hover{background:rgba(255,255,255,.025)}
 table.rt-tbl tr:last-child td{border-bottom:none}
-table.rt-tbl td code{font:500 12.5px var(--mono);color:var(--t1)}
-.badge-req{display:inline-block;padding:1px 7px;border-radius:6px;font:600 11px var(--mono);background:var(--acc-dim);color:var(--acc);border:1px solid var(--acc-line)}
-.badge-opt{display:inline-block;padding:1px 7px;border-radius:6px;font:500 11px var(--mono);color:var(--t3);border:1px solid var(--line)}
-.badge-idx{display:inline-block;padding:1px 7px;border-radius:6px;font:500 11px var(--mono);color:#c4b5fd;background:rgba(167,139,250,.1);border:1px solid rgba(167,139,250,.28)}
+/* 取消全局 code 的胶囊框，保持清爽等宽排印 */
+table.rt-tbl td code{
+  background:none;border:none;padding:0;border-radius:0;
+  font:500 12.5px var(--mono);
+}
+table.rt-tbl td.c-num{color:var(--t3);font:500 12px var(--mono);width:44px}
+table.rt-tbl td.c-name code{color:#c9edf5;white-space:nowrap}
+table.rt-tbl td.c-name .sh-dot{
+  display:inline-block;width:6px;height:6px;border-radius:50%;
+  background:var(--acc);margin-left:7px;vertical-align:middle;opacity:.75;
+}
+table.rt-tbl td.c-type code{color:var(--t3);font-weight:400;font-size:12px;white-space:nowrap}
+table.rt-tbl td.c-desc{color:var(--t2)}
+table.rt-tbl.guide-tbl td{vertical-align:top;padding:13px 16px}
+table.rt-tbl.guide-tbl td code{color:#c9edf5}
 
+.badge-req{
+  display:inline-block;padding:1px 7px;border-radius:6px;font:600 11px var(--mono);
+  background:var(--acc-dim);color:var(--acc);border:1px solid var(--acc-line);white-space:nowrap;
+}
+.badge-opt{
+  display:inline-block;padding:1px 7px;border-radius:6px;font:400 11px var(--mono);
+  color:var(--t3);white-space:nowrap;
+}
+.badge-idx{
+  display:inline-block;padding:1px 7px;border-radius:6px;font:500 11px var(--mono);
+  color:#c4b5fd;background:rgba(167,139,250,.1);border:1px solid rgba(167,139,250,.26);
+  white-space:nowrap;margin-right:4px;
+}
+.badge-idx.k{color:#93c5fd;background:rgba(96,165,250,.1);border-color:rgba(96,165,250,.28)}
+.badge-idx.ng{color:#fcd34d;background:rgba(251,191,36,.09);border-color:rgba(251,191,36,.26)}
+.tbl-legend{
+  display:flex;gap:14px;flex-wrap:wrap;align-items:center;
+  margin-top:10px;font:400 12px var(--mono);color:var(--t3);
+}
+.tbl-legend .sh-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc);margin-right:5px;vertical-align:middle}
+
+/* ---------- 枚举卡片 ---------- */
 .enum-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 @media(max-width:860px){.enum-grid{grid-template-columns:1fr}}
-.enum-card{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:18px 20px}
-.enum-card h3{font:600 15px var(--mono);color:var(--t1);margin:0 0 6px}
+.enum-card{
+  border:1px solid var(--line);border-radius:14px;background:var(--card);
+  padding:18px 20px;transition:border-color .2s;
+}
+.enum-card:hover{border-color:var(--line2)}
+.enum-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px}
+.enum-card h3{font:600 14.5px var(--mono);color:#c9edf5;margin:0}
+.enum-cnt{font:500 11px var(--mono);color:var(--t3);padding:2px 7px;border-radius:6px;border:1px solid var(--line)}
 .enum-card .ec-sub{font-size:12.5px;color:var(--t3);margin:0 0 12px}
 .enum-chips{display:flex;flex-wrap:wrap;gap:6px}
-.enum-chip{font:500 12px var(--mono);padding:3px 9px;border-radius:7px;background:rgba(255,255,255,.04);border:1px solid var(--line2);color:var(--t1)}
+.enum-chip{
+  font:500 12px var(--mono);padding:4px 10px;border-radius:7px;
+  background:rgba(255,255,255,.035);border:1px solid var(--line2);color:var(--t1);
+}
 
-.code-box{position:relative;border:1px solid var(--line);border-radius:14px;background:#0a0d14;margin-bottom:20px;overflow:hidden}
-.code-head{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.02)}
+/* ---------- DDL & 样例代码块 ---------- */
+.ddl-switch{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.code-box{border:1px solid var(--line);border-radius:14px;background:#0a0d14;margin-bottom:18px;overflow:hidden}
+.code-head{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:10px 16px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.025);
+}
 .code-head span{font:600 12px var(--mono);color:var(--t2)}
-.copy-btn{font:500 11.5px var(--mono);color:var(--acc);background:var(--acc-dim);border:1px solid var(--acc-line);border-radius:7px;padding:4px 10px;cursor:pointer}
+.copy-btn{
+  font:500 11.5px var(--mono);color:var(--acc);background:var(--acc-dim);
+  border:1px solid var(--acc-line);border-radius:7px;padding:4px 10px;cursor:pointer;
+}
 .copy-btn:hover{filter:brightness(1.15)}
-.code-box pre{margin:0;padding:16px;overflow-x:auto;font:400 12.5px/1.6 var(--mono);color:#d7e2f2}
+.code-box pre{margin:0;padding:16px 18px;overflow-x:auto;font:400 12.5px/1.65 var(--mono);color:#d7e2f2;max-height:540px}
+
+/* ---------- 响应式 ---------- */
+#navLinks{display:flex;flex-wrap:wrap;gap:4px 14px}
+@media(max-width:760px){
+  .nav-in{flex-wrap:wrap;row-gap:8px}
+  .hero h1 .g{white-space:normal}
+}
 </style>
 </head>
 <body data-mode="guide">
@@ -564,7 +699,7 @@ table.rt-tbl td code{font:500 12.5px var(--mono);color:var(--t1)}
         <path d="M12 2l8.5 4.9v10.2L12 22l-8.5-4.9V6.9L12 2z" stroke="url(#lg)" stroke-width="1.6"/>
         <path d="M8.2 9.5h7.6M8.2 12.5h7.6M8.2 15.5h4.6" stroke="url(#lg)" stroke-width="1.6" stroke-linecap="round"/>
       </svg>
-      <span class="brand-t">Dayu-SDM <em>· 运行日志标准</em></span>
+      <span class="brand-t">Dayu-SDM <em>· 运行日志</em></span>
     </a>
     <div class="nav-pages">
       <a href="index.html">总览</a>
@@ -600,8 +735,12 @@ table.rt-tbl td code{font:500 12.5px var(--mono);color:var(--t1)}
       面向应用排障与基础设施可观测的统一日志表体系（库 <code>runtime_log</code>）：
       <strong><code>app_log</code></strong> 承接容器与非容器应用日志及统一收集日志，
       <strong><code>infra_log</code></strong> 承接数据库、缓存、消息队列与网关等基础软件组件日志。
-      与安全行为表 <code>sdm_event_behavior</code> 严格分域，不互相污染。
+      与安全行为表 <code>sdm_event_behavior</code> 严格分域，互不污染。
     </p>
+    <div class="hero-cta reveal in" data-d="2">
+      <a class="btn btn-p" href="#mode-ref" onclick="setMode('ref');return false;">查字段与枚举手册</a>
+      <a class="btn btn-s" href="#boundary">看三表职责边界</a>
+    </div>
     <div class="hero-stats reveal in" data-d="3">
       <div class="stat"><b id="stAppCols">—</b><span>app_log 列（含 extra）</span></div>
       <div class="stat"><b id="stInfraCols">—</b><span>infra_log 列（含 extra）</span></div>
@@ -620,7 +759,7 @@ table.rt-tbl td code{font:500 12.5px var(--mono);color:var(--t1)}
       把“应用文本堆栈”“基础组件事务与性能”“安全检测行为事实”按数据形态与消费模式分开建模，不再用一张大杂烩表勉强承接所有日志。
     </p>
     <div class="tbl-wrap reveal">
-      <table class="rt-tbl">
+      <table class="rt-tbl guide-tbl">
         <thead>
           <tr><th>表</th><th>中文名</th><th>核心定位</th><th>主键与写入模型</th><th>口袋与检索</th></tr>
         </thead>
@@ -689,22 +828,22 @@ table.rt-tbl td code{font:500 12.5px var(--mono);color:var(--t1)}
       <div class="card reveal">
         <span class="num">前后文保序锚点</span>
         <h3><code>instance_id</code> + <code>seq</code></h3>
-        <p style="margin-bottom:10px">查询固定 <code>WHERE tenant_id=? AND instance_id=? ORDER BY occur_time, seq, raw_id</code>：</p>
-        <p style="font:400 12.5px/1.7 var(--mono);color:var(--t2)">
-          k8s &nbsp;&nbsp;&nbsp;&nbsp;→ &lt;pod_name&gt;/&lt;container_name&gt;<br>
-          docker &nbsp;→ &lt;host_name&gt;/&lt;container_name&gt;<br>
-          file &nbsp;&nbsp;&nbsp;→ &lt;host_name&gt;:&lt;service_name&gt;[:instance]<br>
-          systemd → &lt;host_name&gt;:&lt;systemd_unit&gt;
-        </p>
+        <p>查询固定 <code>WHERE tenant_id=? AND instance_id=? ORDER BY occur_time, seq, raw_id</code>：</p>
+        <div class="spec-code-block">
+          <div><span class="k">k8s</span>→ &lt;pod_name&gt;/&lt;container_name&gt;</div>
+          <div><span class="k">docker</span>→ &lt;host_name&gt;/&lt;container_name&gt;</div>
+          <div><span class="k">file</span>→ &lt;host_name&gt;:&lt;service_name&gt;[:instance]</div>
+          <div><span class="k">systemd</span>→ &lt;host_name&gt;:&lt;systemd_unit&gt;</div>
+        </div>
       </div>
       <div class="card reveal" data-d="1">
         <span class="num">跨三表钻取</span>
         <h3>应用 ↔ 组件 ↔ 安全行为</h3>
-        <p style="font-size:13.5px;color:var(--t2);line-height:1.7">
-          • <b>有链路追踪</b>：<code>app_log.trace_id = infra_log.trace_id</code>（缺失 W3C Trace 时回落 <code>request_id</code>）。<br>
-          • <b>数据库反查</b>：通过 <code>infra_log.client_ip</code>、<code>actor</code> 与时间窗定位调用方应用。<br>
-          • <b>安全行为联动</b>：高危 DDL / 鉴权失败允许一源双出至 <code>sdm_event_behavior</code>，经 <code>raw_id</code> 关联原文。
-        </p>
+        <ul class="corr-list">
+          <li><b>有链路追踪</b>：<code>app_log.trace_id = infra_log.trace_id</code>（缺失 W3C Trace 时回落 <code>request_id</code>）。</li>
+          <li><b>数据库反查</b>：通过 <code>infra_log.client_ip</code>、<code>actor</code> 与时间窗定位调用方应用。</li>
+          <li><b>安全行为联动</b>：高危 DDL / 鉴权失败允许一源双出至 <code>sdm_event_behavior</code>，经 <code>raw_id</code> 关联原文。</li>
+        </ul>
       </div>
     </div>
     <div style="margin-top:24px;display:flex;gap:10px;flex-wrap:wrap">
@@ -721,29 +860,47 @@ table.rt-tbl td code{font:500 12.5px var(--mono);color:var(--t1)}
   <div class="wrap">
     <div class="eyebrow">Reference Manual</div>
     <h2>字段手册、枚举闭集与 DDL</h2>
-    <p class="lede">以下内容由 <code>build_pages.py</code> 直接解析 JSON Schema、Doris DDL 与设计文档样例自动生成。</p>
+    <p class="lede">以下内容由 <code>build_pages.py</code> 直接解析 JSON Schema、Doris DDL 与脱敏样例自动生成。</p>
 
     <div class="rt-tabs" id="rtTabs">
-      <button type="button" class="rt-tab on" data-tab="app">app_log 字段（<span id="cntApp">22</span>）</button>
-      <button type="button" class="rt-tab" data-tab="infra">infra_log 字段（<span id="cntInfra">29</span>）</button>
-      <button type="button" class="rt-tab" data-tab="enums">枚举闭集</button>
+      <button type="button" class="rt-tab on" data-tab="app">app_log 字段 <span class="pill-n" id="cntApp">22</span></button>
+      <button type="button" class="rt-tab" data-tab="infra">infra_log 字段 <span class="pill-n" id="cntInfra">29</span></button>
+      <button type="button" class="rt-tab" data-tab="enums">枚举闭集 <span class="pill-n" id="cntEnums">8</span></button>
       <button type="button" class="rt-tab" data-tab="ddl">Doris DDL &amp; 样例 JSON</button>
     </div>
 
     <div class="rt-panel on" id="panel-app">
-      <div class="search-bar">
-        <input type="text" id="qApp" placeholder="按列名、类型、索引或说明检索 app_log 字段…">
-        <span class="cnt" id="qAppCnt"></span>
+      <div class="cat-bar">
+        <label class="cat-search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="text" id="qApp" placeholder="按列名、类型、索引或说明检索 app_log 字段…">
+        </label>
+        <div class="filter-chips" id="fApp">
+          <button type="button" class="f-chip" data-f="req">仅必填</button>
+          <button type="button" class="f-chip" data-f="idx">仅带索引</button>
+          <button type="button" class="f-chip" data-f="shared">共享底座</button>
+        </div>
+        <span class="cat-count" id="qAppCnt"></span>
       </div>
       <div class="tbl-wrap"><table class="rt-tbl"><thead><tr><th>#</th><th>列名</th><th>物理类型</th><th>必填</th><th>索引</th><th>说明</th></tr></thead><tbody id="tbApp"></tbody></table></div>
+      <div class="tbl-legend"><span><i class="sh-dot"></i>带青色圆点表示两表共享公共底座列</span></div>
     </div>
 
     <div class="rt-panel" id="panel-infra">
-      <div class="search-bar">
-        <input type="text" id="qInfra" placeholder="按列名、类型、索引或说明检索 infra_log 字段…">
-        <span class="cnt" id="qInfraCnt"></span>
+      <div class="cat-bar">
+        <label class="cat-search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="text" id="qInfra" placeholder="按列名、类型、索引或说明检索 infra_log 字段…">
+        </label>
+        <div class="filter-chips" id="fInfra">
+          <button type="button" class="f-chip" data-f="req">仅必填</button>
+          <button type="button" class="f-chip" data-f="idx">仅带索引</button>
+          <button type="button" class="f-chip" data-f="shared">共享底座</button>
+        </div>
+        <span class="cat-count" id="qInfraCnt"></span>
       </div>
       <div class="tbl-wrap"><table class="rt-tbl"><thead><tr><th>#</th><th>列名</th><th>物理类型</th><th>必填</th><th>索引</th><th>说明</th></tr></thead><tbody id="tbInfra"></tbody></table></div>
+      <div class="tbl-legend"><span><i class="sh-dot"></i>带青色圆点表示两表共享公共底座列</span></div>
     </div>
 
     <div class="rt-panel" id="panel-enums">
@@ -751,6 +908,11 @@ table.rt-tbl td code{font:500 12.5px var(--mono);color:var(--t1)}
     </div>
 
     <div class="rt-panel" id="panel-ddl">
+      <div class="ddl-switch" id="ddlSwitch">
+        <button type="button" class="f-chip on" data-k="all">全部</button>
+        <button type="button" class="f-chip" data-k="ddl">仅 Doris DDL</button>
+        <button type="button" class="f-chip" data-k="sample">仅 Kafka 样例</button>
+      </div>
       <div id="ddlBoxes"></div>
     </div>
   </div>
@@ -784,7 +946,7 @@ function setMode(m){
   document.body.dataset.mode=m;
   document.querySelectorAll('#modeSwitch button').forEach(b=>b.classList.toggle('on',b.dataset.md===m));
   if(location.hash!=='#mode-'+m) history.replaceState(null,'','#mode-'+m);
-  window.scrollTo({top:0,behavior:'smooth'});
+  window.scrollTo({top:0,behavior:'auto'});
 }
 document.querySelectorAll('#modeSwitch button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.md)));
 function syncHashMode(){
@@ -803,19 +965,46 @@ document.querySelectorAll('#rtTabs .rt-tab').forEach(btn=>{
   });
 });
 
-function renderCols(list, tbId, q, cntId){
-  const kw=(q||'').trim().toLowerCase();
-  const rows=list.filter(c=>!kw || (c.name+' '+c.type+' '+c.index+' '+c.desc).toLowerCase().includes(kw));
-  document.getElementById(cntId).textContent=`显示 ${rows.length} / ${list.length} 列`;
-  document.getElementById(tbId).innerHTML=rows.map(c=>`
-    <tr>
-      <td>${c.n}</td>
-      <td><code>${esc(c.name)}</code></td>
-      <td><code>${esc(c.type)}</code></td>
-      <td>${c.required?'<span class="badge-req">必填</span>':'<span class="badge-opt">可空</span>'}</td>
-      <td>${c.index!=='—'?`<span class="badge-idx">${esc(c.index)}</span>`:'<span style="color:var(--t3)">—</span>'}</td>
-      <td>${esc(c.desc)}</td>
-    </tr>`).join('');
+function renderIdxBadges(idx){
+  if(!idx || idx==='—') return '<span style="color:var(--t3)">—</span>';
+  return idx.split('+').map(s=>s.trim()).map(tok=>{
+    const cls = tok==='Key' ? 'badge-idx k' : tok==='NGRAM_BF' ? 'badge-idx ng' : 'badge-idx';
+    return `<span class="${cls}">${esc(tok)}</span>`;
+  }).join('');
+}
+
+function makeTableController(list, sharedSet, tbId, qId, fId, cntId){
+  const state={q:'', filters:new Set()};
+  function draw(){
+    const kw=state.q.trim().toLowerCase();
+    const rows=list.filter(c=>{
+      if(state.filters.has('req') && !c.required) return false;
+      if(state.filters.has('idx') && (!c.index || c.index==='—')) return false;
+      if(state.filters.has('shared') && !sharedSet.has(c.name)) return false;
+      if(kw && !(c.name+' '+c.type+' '+c.index+' '+c.desc).toLowerCase().includes(kw)) return false;
+      return true;
+    });
+    document.getElementById(cntId).textContent=`显示 ${rows.length} / ${list.length}`;
+    document.getElementById(tbId).innerHTML=rows.map(c=>`
+      <tr>
+        <td class="c-num">${c.n}</td>
+        <td class="c-name"><code>${esc(c.name)}</code>${sharedSet.has(c.name)?'<i class="sh-dot" title="两表共享底座列"></i>':''}</td>
+        <td class="c-type"><code>${esc(c.type)}</code></td>
+        <td>${c.required?'<span class="badge-req">必填</span>':'<span class="badge-opt">可空</span>'}</td>
+        <td>${renderIdxBadges(c.index)}</td>
+        <td class="c-desc">${esc(c.desc)}</td>
+      </tr>`).join('') || '<tr><td colspan="6" style="text-align:center;padding:28px;color:var(--t3)">无匹配字段</td></tr>';
+  }
+  document.getElementById(qId).addEventListener('input',e=>{state.q=e.target.value;draw();});
+  document.querySelectorAll('#'+fId+' .f-chip').forEach(ch=>{
+    ch.addEventListener('click',()=>{
+      const f=ch.dataset.f;
+      if(state.filters.has(f)){state.filters.delete(f);ch.classList.remove('on');}
+      else{state.filters.add(f);ch.classList.add('on');}
+      draw();
+    });
+  });
+  draw();
 }
 
 function copyText(btn, text){
@@ -825,41 +1014,53 @@ function copyText(btn, text){
 (function init(){
   const app=RT_DATA.app||{cols:[],ddl:'',samples:[]};
   const infra=RT_DATA.infra||{cols:[],ddl:'',samples:[]};
+  const appNames=new Set(app.cols.map(c=>c.name));
+  const sharedSet=new Set(infra.cols.map(c=>c.name).filter(n=>appNames.has(n)));
+
   document.getElementById('stAppCols').textContent=app.cols.length;
   document.getElementById('stInfraCols').textContent=infra.cols.length;
-  document.getElementById('stSharedCols').textContent=RT_DATA.sharedCols??18;
-  document.getElementById('txtSharedCols').textContent=RT_DATA.sharedCols??18;
+  document.getElementById('stSharedCols').textContent=RT_DATA.sharedCols??sharedSet.size;
+  document.getElementById('txtSharedCols').textContent=RT_DATA.sharedCols??sharedSet.size;
   document.getElementById('cntApp').textContent=app.cols.length;
   document.getElementById('cntInfra').textContent=infra.cols.length;
+  document.getElementById('cntEnums').textContent=(RT_DATA.enums||[]).length;
 
-  renderCols(app.cols,'tbApp','','qAppCnt');
-  renderCols(infra.cols,'tbInfra','','qInfraCnt');
-  document.getElementById('qApp').addEventListener('input',e=>renderCols(app.cols,'tbApp',e.target.value,'qAppCnt'));
-  document.getElementById('qInfra').addEventListener('input',e=>renderCols(infra.cols,'tbInfra',e.target.value,'qInfraCnt'));
+  makeTableController(app.cols, sharedSet, 'tbApp', 'qApp', 'fApp', 'qAppCnt');
+  makeTableController(infra.cols, sharedSet, 'tbInfra', 'qInfra', 'fInfra', 'qInfraCnt');
 
   document.getElementById('enumGrid').innerHTML=(RT_DATA.enums||[]).map(en=>`
     <div class="enum-card">
-      <h3>${esc(en.field)}</h3>
+      <div class="enum-head"><h3>${esc(en.field)}</h3><span class="enum-cnt">${en.values.length} 项</span></div>
       <p class="ec-sub">${esc(en.scope)} · ${esc(en.desc)}</p>
       <div class="enum-chips">${en.values.map(v=>`<span class="enum-chip">${esc(v)}</span>`).join('')}</div>
     </div>`).join('');
 
   const blocks=[
-    {title:'runtime_log.app_log — Doris DDL (020_app_log.sql)', code:app.ddl},
-    {title:'runtime_log.infra_log — Doris DDL (030_infra_log.sql)', code:infra.ddl},
-    ...app.samples.map((s,i)=>({title:`app_log Kafka 传输样例 #${i+1}`, code:JSON.stringify(s,null,2)})),
-    ...infra.samples.map((s,i)=>({title:`infra_log Kafka 传输样例 #${i+1}`, code:JSON.stringify(s,null,2)})),
+    {kind:'ddl', title:'runtime_log.app_log — Doris DDL (020_app_log.sql)', code:app.ddl},
+    {kind:'ddl', title:'runtime_log.infra_log — Doris DDL (030_infra_log.sql)', code:infra.ddl},
+    ...app.samples.map((s,i)=>({kind:'sample', title:`app_log Kafka 传输样例 #${i+1}`, code:JSON.stringify(s,null,2)})),
+    ...infra.samples.map((s,i)=>({kind:'sample', title:`infra_log Kafka 传输样例 #${i+1}`, code:JSON.stringify(s,null,2)})),
   ];
   const host=document.getElementById('ddlBoxes');
-  blocks.forEach((b,idx)=>{
-    const box=document.createElement('div');
-    box.className='code-box';
-    box.innerHTML=`<div class="code-head"><span>${esc(b.title)}</span><button type="button" class="copy-btn">复制</button></div><pre>${esc(b.code)}</pre>`;
-    box.querySelector('.copy-btn').addEventListener('click',function(){copyText(this,b.code);});
-    host.appendChild(box);
+  function drawDdl(filterKind){
+    host.innerHTML='';
+    blocks.filter(b=>filterKind==='all'||b.kind===filterKind).forEach(b=>{
+      const box=document.createElement('div');
+      box.className='code-box';
+      box.innerHTML=`<div class="code-head"><span>${esc(b.title)}</span><button type="button" class="copy-btn">复制</button></div><pre>${esc(b.code)}</pre>`;
+      box.querySelector('.copy-btn').addEventListener('click',function(){copyText(this,b.code);});
+      host.appendChild(box);
+    });
+  }
+  document.querySelectorAll('#ddlSwitch .f-chip').forEach(ch=>{
+    ch.addEventListener('click',()=>{
+      document.querySelectorAll('#ddlSwitch .f-chip').forEach(x=>x.classList.remove('on'));
+      ch.classList.add('on');
+      drawDdl(ch.dataset.k);
+    });
   });
+  drawDdl('all');
 
-  // reveal animations
   document.querySelectorAll('.reveal').forEach(el=>el.classList.add('in'));
 })();
 </script>
