@@ -712,9 +712,8 @@ def build_landing(base_css: str, stats: dict, rt_data: dict) -> str:
            .replace("__STAT_LOGICAL__", str(stats["logical"]))
            .replace("__STAT_VENDORS__", str(stats["vendors"]))
            .replace("__STAT_TYPES__", str(stats["types"]) + "+")
-           .replace("__STAT_RT_APP__", str(len(rt_data["app"]["cols"])))
-           .replace("__STAT_RT_INFRA__", str(len(rt_data["infra"]["cols"])))
-           .replace("__STAT_RT_SHARED__", str(rt_data["sharedCols"]))
+           .replace("__STAT_RT_COLS__", str(len(rt_data["table"]["cols"])))
+           .replace("__STAT_RT_SLOTS__", str(len(rt_data["extraSlots"])))
            .replace("__BUILD_DATE__", str(datetime.date.today())))
     return out
 
@@ -808,32 +807,22 @@ def parse_runtime_table(schema_path: Path, ddl_path: Path, doc_path: Path) -> di
 
 
 def runtime_data() -> dict:
-    app = parse_runtime_table(
-        RUNTIME_LOG / "contracts" / "app-log.schema.json",
-        RUNTIME_LOG / "schema" / "020_app_log.sql",
-        RUNTIME_LOG / "docs" / "app-log.md",
+    table = parse_runtime_table(
+        RUNTIME_LOG / "contracts" / "log-record.schema.json",
+        RUNTIME_LOG / "schema" / "010_log_record.sql",
+        RUNTIME_LOG / "docs" / "log-record.md",
     )
-    infra = parse_runtime_table(
-        RUNTIME_LOG / "contracts" / "infra-log.schema.json",
-        RUNTIME_LOG / "schema" / "030_infra_log.sql",
-        RUNTIME_LOG / "docs" / "infra-log.md",
-    )
-    app_props = app["schema"]["properties"]
-    infra_props = infra["schema"]["properties"]
+    props = table["schema"]["properties"]
     enums = [
-        dict(field="log_domain", scope="app_log（必填）", desc="日志归属域", values=app_props["log_domain"]["enum"]),
-        dict(field="deploy_mode (app_log)", scope="app_log（必填）", desc="应用部署形态", values=app_props["deploy_mode"]["enum"]),
-        dict(field="deploy_mode (infra_log)", scope="infra_log（必填）", desc="组件部署形态（含云托管）", values=infra_props["deploy_mode"]["enum"]),
-        dict(field="source_type (app_log)", scope="app_log（必填）", desc="应用采集通道", values=app_props["source_type"]["enum"]),
-        dict(field="source_type (infra_log)", scope="infra_log（必填）", desc="组件采集通道", values=infra_props["source_type"]["enum"]),
-        dict(field="component_category", scope="infra_log（必填）", desc="基础组件大类", values=infra_props["component_category"]["enum"]),
-        dict(field="log_kind", scope="infra_log（必填）", desc="组件日志性质（区分组件故障与查询报错）", values=infra_props["log_kind"]["enum"]),
-        dict(field="severity", scope="两表共享（可空）", desc="归一化日志级别", values=[v for v in app_props["severity"]["enum"] if v is not None]),
+        dict(field="log_domain", scope="必填", desc="日志归属域（区分业务/平台/基础组件/通用）", values=props["log_domain"]["enum"]),
+        dict(field="component_category", scope="log_domain = infra 时必填", desc="基础组件大类", values=[v for v in props["component_category"]["enum"] if v is not None]),
+        dict(field="deploy_mode", scope="必填", desc="部署形态（覆盖容器、物理机与云托管）", values=props["deploy_mode"]["enum"]),
+        dict(field="source_type", scope="必填", desc="采集通道类型", values=props["source_type"]["enum"]),
+        dict(field="severity", scope="可空", desc="归一化日志级别", values=[v for v in props["severity"]["enum"] if v is not None]),
     ]
-    shared_cols = len({c["name"] for c in app["cols"]} & {c["name"] for c in infra["cols"]})
     extra_slots = [
         dict(
-            table="app_log", slot="extra.k8s.*", title="Kubernetes 容器细节",
+            group="app", slot="extra.k8s.*", title="Kubernetes 容器细节",
             scene="deploy_mode = k8s",
             fields=[
                 dict(key="pod_name", type="string", desc="Pod 名称（与 instance_id 区分，保留原始 Pod 名）"),
@@ -845,7 +834,7 @@ def runtime_data() -> dict:
             ],
         ),
         dict(
-            table="app_log", slot="extra.docker.*", title="Docker 容器细节",
+            group="app", slot="extra.docker.*", title="Docker 容器细节",
             scene="deploy_mode = docker",
             fields=[
                 dict(key="container_name", type="string", desc="Docker 容器名"),
@@ -854,18 +843,18 @@ def runtime_data() -> dict:
             ],
         ),
         dict(
-            table="app_log", slot="extra.log.*", title="日志流与截断元数据",
-            scene="所有 app_log 通用",
+            group="app", slot="extra.log.*", title="日志流与截断元数据",
+            scene="全量运行日志通用",
             fields=[
                 dict(key="iostream", type="string", desc="容器输出流：stdout / stderr（不用于猜测 severity）"),
+                dict(key="file.name", type="string", desc="来源日志文件路径"),
                 dict(key="logger", type="string", desc="应用 Logger / 类名（如 com.example.OrderService）"),
                 dict(key="thread", type="string", desc="线程名或协程标识"),
                 dict(key="truncated", type="boolean", desc="单条超过 1 MiB 触发截断时置 true"),
-                dict(key="original_length", type="integer", desc="截断前原始字节数"),
             ],
         ),
         dict(
-            table="app_log", slot="extra.process.*", title="非容器进程与 systemd 细节",
+            group="app", slot="extra.process.*", title="非容器进程与 systemd 细节",
             scene="deploy_mode = host",
             fields=[
                 dict(key="pid", type="integer", desc="操作系统进程 PID"),
@@ -874,7 +863,7 @@ def runtime_data() -> dict:
             ],
         ),
         dict(
-            table="app_log", slot="extra.trace.*", title="链路与请求补充",
+            group="app", slot="extra.trace.*", title="链路与请求补充",
             scene="微服务 / Web 应用",
             fields=[
                 dict(key="span_id", type="string", desc="当前 Span ID"),
@@ -882,7 +871,7 @@ def runtime_data() -> dict:
             ],
         ),
         dict(
-            table="app_log", slot="extra.business.*", title="业务单据语义槽",
+            group="app", slot="extra.business.*", title="业务单据语义槽",
             scene="log_domain = business（业务旅程与错误码）",
             fields=[
                 dict(key="entity_id", type="string", desc="业务单据主键（订单号、工单号、审批单号等）"),
@@ -893,37 +882,43 @@ def runtime_data() -> dict:
             ],
         ),
         dict(
-            table="infra_log", slot="extra.db.*", title="数据库细节",
+            group="infra", slot="extra.http.*", title="网关与代理 HTTP 细节",
+            scene="component_category = gateway（Nginx / APISIX / Envoy）",
+            fields=[
+                dict(key="method", type="string", desc="HTTP 方法（GET / POST / PUT / DELETE）"),
+                dict(key="path", type="string", desc="已去除 query 的请求路由 Path"),
+                dict(key="status", type="integer", desc="HTTP 状态码（200 / 404 / 502 / 504）"),
+                dict(key="bytes", type="integer", desc="响应体字节数"),
+                dict(key="client_ip", type="string", desc="客户端来源 IP"),
+                dict(key="protocol", type="string", desc="HTTP 协议版本（HTTP/1.1 / HTTP/2）"),
+                dict(key="host", type="string", desc="请求目标 Host"),
+                dict(key="request_time", type="string", desc="网关总耗时"),
+                dict(key="upstream", type="string", desc="后端上游节点地址"),
+                dict(key="upstream_status", type="string", desc="上游返回状态码"),
+                dict(key="upstream_response_time", type="string", desc="上游响应耗时"),
+                dict(key="referer", type="string", desc="来源 Referer 原文"),
+                dict(key="user_agent", type="string", desc="客户端 User-Agent 原文"),
+                dict(key="x_forwarded_for", type="string", desc="代理链路 X-Forwarded-For 原文"),
+            ],
+        ),
+        dict(
+            group="infra", slot="extra.db.*", title="数据库细节",
             scene="component_category = database（MySQL / PostgreSQL / Doris / Oracle）",
             fields=[
+                dict(key="log_kind", type="string", desc="日志性质（server_error / query_error / slow / runtime / ddl）"),
                 dict(key="database", type="string", desc="目标数据库名"),
                 dict(key="table", type="string", desc="目标表名（可解析时填）"),
-                dict(key="user", type="string", desc="数据库账号（与 actor 对齐留证）"),
-                dict(key="application_name", type="string", desc="客户端声明的应用名（如 PG application_name）"),
-                dict(key="backend_type", type="string", desc="数据库后台进程类型（如 client backend / autovacuum）"),
+                dict(key="user", type="string", desc="数据库账号"),
+                dict(key="client_ip", type="string", desc="调用方 IP"),
                 dict(key="sqlstate", type="string", desc="标准 5 位 SQLSTATE（如 23505 / 40P01 / 00000）"),
+                dict(key="duration_ms", type="number", desc="SQL 执行耗时（毫秒）"),
                 dict(key="lock_time_ms", type="number", desc="锁等待耗时（毫秒）"),
-                dict(key="rows_examined", type="integer", desc="扫描行数（慢查询优化关键指标）"),
+                dict(key="rows_examined", type="integer", desc="扫描行数"),
                 dict(key="rows_sent", type="integer", desc="返回行数"),
             ],
         ),
         dict(
-            table="infra_log", slot="extra.http.*", title="网关与代理 HTTP 细节",
-            scene="component_category = gateway（Nginx / APISIX / Envoy）",
-            fields=[
-                dict(key="protocol", type="string", desc="HTTP 协议版本（如 HTTP/1.1 / HTTP/2）"),
-                dict(key="time_local", type="string", desc="日志原始时间串（仅留证，排序用 occur_time）"),
-                dict(key="bytes", type="integer", desc="响应体字节数"),
-                dict(key="referer", type="string", desc="来源 Referer 原文"),
-                dict(key="user_agent", type="string", desc="客户端 User-Agent 原文"),
-                dict(key="x_forwarded_for", type="string", desc="代理链路 X-Forwarded-For 原文（仅留证）"),
-                dict(key="upstream", type="string", desc="后端上游节点地址（如 198.51.100.4:8080）"),
-                dict(key="upstream_status", type="string", desc="上游返回状态码"),
-                dict(key="upstream_latency_ms", type="number", desc="上游响应耗时（毫秒）"),
-            ],
-        ),
-        dict(
-            table="infra_log", slot="extra.mq.*", title="消息队列细节",
+            group="infra", slot="extra.mq.*", title="消息队列细节",
             scene="component_category = mq（Kafka / RabbitMQ / RocketMQ）",
             fields=[
                 dict(key="topic", type="string", desc="Topic 或 Exchange / Queue 名称"),
@@ -934,30 +929,18 @@ def runtime_data() -> dict:
             ],
         ),
         dict(
-            table="infra_log", slot="extra.cache.*", title="缓存组件细节",
+            group="infra", slot="extra.cache.*", title="缓存组件细节",
             scene="component_category = cache（Redis / Memcached / Valkey）",
             fields=[
                 dict(key="db_index", type="integer", desc="逻辑库编号（如 Redis DB 0..15）"),
                 dict(key="key_prefix", type="string", desc="脱敏后的 Key 前缀（避免高基数完整 Key）"),
-                dict(key="command", type="string", desc="完整命令名或参数摘要（如 HGETALL / KEYS）"),
-            ],
-        ),
-        dict(
-            table="infra_log", slot="extra.runtime.*", title="组件底层部署细节",
-            scene="所有 infra_log 通用",
-            fields=[
-                dict(key="k8s.*", type="object", desc="K8s 部署时的 pod_name / pod_uid / container_name / container_image"),
-                dict(key="docker.*", type="object", desc="Docker 部署时的 container_name / container_id / container_image"),
-                dict(key="cloud.*", type="object", desc="云托管实例信息（region / provider / instance_arn）"),
-                dict(key="log.file.name", type="string", desc="来源日志文件路径（如 /var/log/postgresql/*.csv）"),
-                dict(key="log.iostream", type="string", desc="容器流：stdout / stderr"),
+                dict(key="command", type="string", desc="命令名或参数摘要（如 HGETALL / KEYS）"),
+                dict(key="duration_ms", type="number", desc="命令耗时（毫秒）"),
             ],
         ),
     ]
     return dict(
-        app=dict(cols=app["cols"], ddl=app["ddl"], samples=app["samples"]),
-        infra=dict(cols=infra["cols"], ddl=infra["ddl"], samples=infra["samples"]),
-        sharedCols=shared_cols,
+        table=dict(cols=table["cols"], ddl=table["ddl"], samples=table["samples"]),
         enums=enums,
         extraSlots=extra_slots,
     )
@@ -1039,8 +1022,7 @@ def main() -> None:
     )
     base_css = extract_base_css()
     rt_data = runtime_data()
-    assert len(rt_data["app"]["cols"]) == 22, len(rt_data["app"]["cols"])
-    assert len(rt_data["infra"]["cols"]) == 29, len(rt_data["infra"]["cols"])
+    assert len(rt_data["table"]["cols"]) == 24, len(rt_data["table"]["cols"])
 
     pages = {
         BUILD / "log-standard.html": build_log_page(base_css, data, render_changes("日志")),
@@ -1058,7 +1040,7 @@ def main() -> None:
         text = path.read_text(encoding="utf-8")
         for marker in ("__BASE_CSS__", "__DATA__", "__RUNTIME_DATA__", "__BUILD_DATE__",
                        "__STAT_PHYSICAL__", "__STAT_LOGICAL__", "__STAT_VENDORS__", "__STAT_TYPES__",
-                       "__STAT_RT_APP__", "__STAT_RT_INFRA__", "__STAT_RT_SHARED__",
+                       "__STAT_RT_COLS__", "__STAT_RT_SLOTS__",
                        "__CHANGES__"):
             if marker in text:
                 problems.append(f"{path.name}: marker {marker} not replaced")

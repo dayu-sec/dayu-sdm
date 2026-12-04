@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://sdm2.local/schemas/app-log.schema.json",
-  "title": "app_log",
-  "description": "runtime_log.app_log (v2.0) Kafka 写入契约。覆盖容器化应用、非容器化应用与统一收集的通用日志。occur_time/ingest_time 为 unix 毫秒（正整数）；表内为 DATETIME(3) UTC。平台自身 tenant_id 固定 dayu-sec。",
+  "$id": "https://sdm2.local/schemas/log-record.schema.json",
+  "title": "log_record",
+  "description": "runtime_log.log_record (v2.0) 统一运行日志 Kafka 写入契约（24 列）。覆盖业务应用、平台自身应用、基础软件组件（数据库/缓存/MQ/网关/搜索/存储/注册中心）与统一收集的通用日志。occur_time/ingest_time 为 13 位 unix 毫秒正整数；表内为 DATETIME(3) UTC。平台自身 tenant_id 固定 dayu-sec。",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -13,6 +13,57 @@
     "log_domain",
     "deploy_mode",
     "source_type"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "log_domain": {
+            "const": "infra"
+          }
+        },
+        "required": [
+          "log_domain"
+        ]
+      },
+      "then": {
+        "required": [
+          "component_category",
+          "component_type"
+        ],
+        "properties": {
+          "component_category": {
+            "type": "string",
+            "enum": [
+              "database",
+              "cache",
+              "mq",
+              "gateway",
+              "search",
+              "storage",
+              "registry",
+              "other"
+            ]
+          },
+          "component_type": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z0-9][a-z0-9_-]*$"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "component_category": {
+            "type": "null"
+          },
+          "component_type": {
+            "type": "null"
+          }
+        }
+      }
+    }
   ],
   "properties": {
     "tenant_id": {
@@ -53,16 +104,45 @@
     "schema_version": {
       "type": "string",
       "const": "2.0",
-      "description": "app_log 契约版本号，现行唯一值 2.0。"
+      "description": "log_record 契约版本号，现行唯一值 2.0。"
     },
     "log_domain": {
       "type": "string",
       "enum": [
         "business",
         "platform",
+        "infra",
         "generic"
       ],
-      "description": "日志归属域：business（业务应用）/ platform（平台自身应用）/ generic（统一收集未细分日志）。"
+      "description": "日志归属域：business（业务应用）/ platform（平台自身应用）/ infra（基础软件组件）/ generic（统一收集未细分日志）。"
+    },
+    "component_category": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "database",
+        "cache",
+        "mq",
+        "gateway",
+        "search",
+        "storage",
+        "registry",
+        "other",
+        null
+      ],
+      "description": "基础组件大类；仅 log_domain=infra 时必填，其余置 null。"
+    },
+    "component_type": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9][a-z0-9_-]*$",
+      "description": "具体组件标准小写名（如 mysql/postgresql/doris/redis/kafka/nginx/apisix）；仅 log_domain=infra 时必填，其余置 null。"
     },
     "deploy_mode": {
       "type": "string",
@@ -71,9 +151,10 @@
         "docker",
         "host",
         "serverless",
+        "cloud_managed",
         "unknown"
       ],
-      "description": "应用部署形态，与采集通道 source_type 正交。"
+      "description": "部署形态，与采集通道 source_type 正交；cloud_managed 用于云 RDS/云 Redis/云 CKafka 等托管实例。"
     },
     "source_type": {
       "type": "string",
@@ -81,6 +162,7 @@
         "container_stdout",
         "file",
         "systemd",
+        "cloud_api",
         "syslog",
         "tcp",
         "http",
@@ -135,7 +217,7 @@
           "Unknown"
         ]
       },
-      "description": "逻辑服务/应用名；禁止空白或 unknown。"
+      "description": "逻辑服务/应用/组件对外名称；禁止空白或 unknown。"
     },
     "service_version": {
       "type": [
@@ -208,7 +290,7 @@
       "propertyNames": {
         "pattern": "^[^.]+$"
       },
-      "description": "固定嵌套 JSON 口袋：k8s/docker/log/process/trace/business；禁止点号字面量键、禁止重复标量与正文。"
+      "description": "固定嵌套 JSON 口袋：k8s/docker/log/process/trace/business/http/db/mq/cache；禁止点号字面量键、禁止重复标量与正文。"
     }
   }
 }

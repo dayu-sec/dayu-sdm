@@ -1,17 +1,8 @@
 # runtime_log Kafka topics. 不与 sdm_event_behavior / raw_log 共用 topic。
 
 topics:
-  - name: runtime_app_log
-    comment: "[v2.0] app_log JSON → runtime_log.app_log Routine Load（容器/非容器应用与统一收集日志）"
-    partitions: 1
-    replication_factor: 1
-    configs:
-      cleanup.policy: delete
-      retention.ms: 86400000
-      min.insync.replicas: 1
-
-  - name: runtime_infra_log
-    comment: "[v1.0] infra_log JSON → runtime_log.infra_log Routine Load（数据库与中间件基础组件日志）"
+  - name: runtime_log_v2
+    comment: "[v2.0] log_record 统一运行日志 JSON → runtime_log.log_record Routine Load"
     partitions: 1
     replication_factor: 1
     configs:

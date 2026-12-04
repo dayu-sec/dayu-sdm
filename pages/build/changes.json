@@ -2,33 +2,33 @@
   "version": 1,
   "entries": [
     {
-      "date": "2026-12-02",
+      "date": "2026-12-03",
       "domain": "运行日志",
-      "version": "运行日志标准 v2.0 / v1.0（预览版）",
+      "version": "运行日志标准 v2.0",
       "type": "标准发布",
-      "title": "发布 runtime_log.app_log（v2.0）与 runtime_log.infra_log（v1.0）双表标准",
-      "desc": "将原强绑定 K8s 且混装应用与组件的 log_record 拆分为两张独立运行日志表：app_log 采用 deploy_mode / source_type / log_domain 三正交维度与 instance_id / seq / log_source，统一兼容容器、非容器与统一收集日志；infra_log 专责数据库、缓存、MQ、网关（含 Nginx 全量访问与错误）等基础软件组件，区分 server_error 与 query_error，两表共享 18 列公共底座（17 标量 + extra 嵌套口袋）。",
-      "impact": "新增 app-log / infra-log JSON Schema、020/021/030/031 Doris DDL 与 Routine Load 及独立 Kafka Topic；不影响安全行为域 sdm_event_behavior 与 prod-apply.manifest",
+      "title": "收敛为统一运行日志单表 runtime_log.log_record（v2.0，24 列）",
+      "desc": "将运行日志域收敛为单一物理表 runtime_log.log_record（24 列），消除运维跨表检索负担：通过 log_domain（business/platform/infra/generic）与 component_category / component_type 两个倒排索引列区分业务应用、平台服务与 8 大类基础软件组件；HTTP/DB/MQ/Cache 等协议细节沉淀在规范化 extra 嵌套槽位（10 组槽位，禁止顶层点号键），与安全行为域 sdm_event_behavior 保持严格隔离。",
+      "impact": "更新 log-record.schema.json、010_log_record.sql 与 011_routine_load_log_record.sql（消费 runtime_log_v2）；不影响安全行为域 sdm_event_behavior 与 prod-apply.manifest",
       "links": [
         [
-          "log-record/docs/app-log.md",
-          "app_log 设计文档"
+          "log-record/docs/log-record.md",
+          "log_record v2.0 设计规范"
         ],
         [
-          "log-record/docs/infra-log.md",
-          "infra_log 设计文档"
+          "log-record/contracts/log-record.schema.json",
+          "log_record 契约 Schema"
         ],
         [
           "log-record/docs/v2-enums.md",
           "枚举闭集"
         ],
         [
-          "log-record/schema/020_app_log.sql",
-          "020 app_log DDL"
+          "log-record/schema/010_log_record.sql",
+          "010 log_record DDL"
         ],
         [
-          "log-record/schema/030_infra_log.sql",
-          "030 infra_log DDL"
+          "log-record/schema/011_routine_load_log_record.sql",
+          "011 Routine Load"
         ]
       ]
     },

@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dayu-SDM 运行日志标准 · app_log &amp; infra_log</title>
-<meta name="description" content="Dayu-SDM 运行日志标准（预览版）：app_log（应用日志 v2.0）与 infra_log（基础组件日志 v1.0）的逻辑契约、枚举闭集、Doris DDL 与脱敏样例。">
+<title>Dayu-SDM 运行日志标准 · log_record v2.0</title>
+<meta name="description" content="Dayu-SDM 统一运行日志标准（log_record v2.0）：24 列统一单表覆盖业务应用、平台服务与基础组件日志，含枚举闭集、extra 扩展槽位、Doris DDL 与脱敏样例。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -303,23 +303,22 @@ a.extra-jump:hover{text-decoration:underline}
   <div class="glow glow-a"></div>
   <div class="glow glow-b"></div>
   <div class="hero-in">
-    <div class="hero-pill reveal in"><span class="dot"></span>运行日志域（预览版）· app_log v2.0 + infra_log v1.0</div>
+    <div class="hero-pill reveal in"><span class="dot"></span>运行日志域 · log_record v2.0 统一单表</div>
     <h1 class="reveal in" data-d="1">Dayu-SDM <span class="g">运行日志标准</span></h1>
     <p class="hero-sub reveal in" data-d="2">
-      面向应用排障与基础设施可观测的统一日志表体系（库 <code>runtime_log</code>）：
-      <strong><code>app_log</code></strong> 承接容器与非容器应用日志及统一收集日志，
-      <strong><code>infra_log</code></strong> 承接数据库、缓存、消息队列与网关等基础软件组件日志。
+      面向应用排障与基础组件可观测的统一日志表 <strong><code>runtime_log.log_record</code></strong>（24 列）：
+      通过 <code>log_domain</code> + <code>component_category</code> + <code>component_type</code> 一张表承接业务应用、平台服务、数据库/缓存/MQ/网关及通用日志；
       与安全行为表 <code>sdm_event_behavior</code> 严格分域，互不污染。
     </p>
     <div class="hero-cta reveal in" data-d="2">
       <a class="btn btn-p" href="#mode-ref" onclick="setMode('ref');return false;">查字段与枚举手册</a>
-      <a class="btn btn-s" href="#boundary">看三表职责边界</a>
+      <a class="btn btn-s" href="#boundary">看域边界与设计</a>
     </div>
     <div class="hero-stats reveal in" data-d="3">
-      <div class="stat"><b id="stAppCols">—</b><span>app_log 列（含 extra）</span></div>
-      <div class="stat"><b id="stInfraCols">—</b><span>infra_log 列（含 extra）</span></div>
-      <div class="stat"><b id="stSharedCols">—</b><span>共享公共底座列</span></div>
-      <div class="stat"><b>2</b><span>独立 Kafka Topic</span></div>
+      <div class="stat"><b id="stTotalCols">24</b><span>log_record 列（含 extra）</span></div>
+      <div class="stat"><b>4</b><span>归属域（log_domain）</span></div>
+      <div class="stat"><b>8</b><span>基础组件大类</span></div>
+      <div class="stat"><b id="stExtraSlots">10</b><span>extra 标准扩展槽位</span></div>
     </div>
   </div>
 </header>
@@ -328,9 +327,9 @@ a.extra-jump:hover{text-decoration:underline}
 <section class="sec" id="boundary" data-m="guide">
   <div class="wrap">
     <div class="eyebrow reveal">Domain Boundary</div>
-    <h2 class="reveal">三表全景与职责边界</h2>
+    <h2 class="reveal">运行日志域与安全行为域分工</h2>
     <p class="lede reveal">
-      把“应用文本堆栈”“基础组件事务与性能”“安全检测行为事实”按数据形态与消费模式分开建模，不再用一张大杂烩表勉强承接所有日志。
+      运行日志统一收敛至单一物理表 <code>runtime_log.log_record</code>，运维排障无需猜表；安全检测与审计行为事实继续保持独立的 <code>sdm2_log.sdm_event_behavior</code>。
     </p>
     <div class="tbl-wrap reveal">
       <table class="rt-tbl guide-tbl">
@@ -339,18 +338,11 @@ a.extra-jump:hover{text-decoration:underline}
         </thead>
         <tbody>
           <tr>
-            <td><code>runtime_log.app_log</code></td>
-            <td><strong>应用日志</strong>（v2.0）</td>
-            <td>容器化 + 非容器化业务/平台应用日志、统一收集通用日志</td>
+            <td><code>runtime_log.log_record</code></td>
+            <td><strong>统一运行日志</strong>（v2.0）</td>
+            <td>业务应用、平台服务、数据库/缓存/MQ/网关/存储/搜索/注册中心及通用收集日志（24 列单表）</td>
             <td><code>DUPLICATE KEY(tenant_id, occur_time, raw_id)</code></td>
-            <td><code>extra</code> VARIANT + <code>body</code> NGRAM_BF</td>
-          </tr>
-          <tr>
-            <td><code>runtime_log.infra_log</code></td>
-            <td><strong>基础组件日志</strong>（v1.0）</td>
-            <td>数据库、缓存、MQ、网关（含 Nginx 全量访问与错误）、搜索、存储、注册中心</td>
-            <td><code>DUPLICATE KEY(tenant_id, occur_time, raw_id)</code></td>
-            <td><code>extra</code> VARIANT + 标量倒排 + <code>duration_ms</code> 数值过滤</td>
+            <td><code>extra</code> VARIANT + <code>body</code> NGRAM_BF + 归属/组件倒排</td>
           </tr>
           <tr>
             <td><code>sdm2_log.sdm_event_behavior</code></td>
@@ -371,24 +363,24 @@ a.extra-jump:hover{text-decoration:underline}
     <h2 class="reveal">四项核心设计决策</h2>
     <div class="grid g2">
       <div class="card reveal">
-        <span class="num">01 · 去 K8s 中心化</span>
-        <h3>一套标量同时支持容器与非容器</h3>
-        <p>去掉 K8s 专属 <code>pod_name</code>，以 <code>deploy_mode</code>（k8s/docker/host/serverless/cloud_managed）+ <code>service_name</code> + <code>instance_id</code> + <code>seq</code> 为核心锚点，让物理机多进程、Docker 与 K8s 多容器在前后文追溯和实例聚合上走同一套 SQL。</p>
+        <span class="num">01 · 单表零心智负担</span>
+        <h3>一张表承接应用与基础组件</h3>
+        <p>运维排障与平台检索统一查询 <code>runtime_log.log_record</code>，通过 <code>log_domain</code>（<code>business</code>/<code>platform</code>/<code>infra</code>/<code>generic</code>）与 <code>component_category</code> / <code>component_type</code> 秒级筛选，不再需要判断某条日志在哪个表里。</p>
       </div>
       <div class="card reveal" data-d="1">
-        <span class="num">02 · 三维度完全正交</span>
-        <h3>归属域 × 部署形态 × 采集通道</h3>
-        <p><code>app_log</code> 将 <code>log_domain</code>（business/platform/generic）、<code>deploy_mode</code> 与 <code>source_type</code>（container_stdout/file/systemd/tcp…）彻底解耦，并新增 <code>log_source</code> 支撑非容器文件与统一收集日志按源检索。</p>
+        <span class="num">02 · 去 K8s 中心化</span>
+        <h3>一套标量同时支持容器、物理机与云托管</h3>
+        <p>以 <code>deploy_mode</code>（k8s/docker/host/serverless/cloud_managed）+ <code>service_name</code> + <code>instance_id</code> + <code>seq</code> 为核心锚点，让容器、宿主机进程与云托管实例的前后文追溯走同一套 SQL。</p>
       </div>
       <div class="card reveal" data-d="2">
-        <span class="num">03 · 故障归因分离</span>
-        <h3>组件故障 vs 查询报错 vs 慢操作</h3>
-        <p><code>infra_log</code> 通过 <code>component_role</code>（fe/be/primary/replica/broker）、<code>log_kind</code>（<code>server_error</code> vs <code>query_error</code> vs <code>slow</code> vs <code>access</code>）、跨组件 <code>error_type</code> 与 <code>duration_ms</code>，让 DBA/SRE 秒分“节点宕机”还是“业务写错 SQL”。</p>
+        <span class="num">03 · 轻标量 + 强 VARIANT</span>
+        <h3>仅保留 2 个高频组件分类列</h3>
+        <p>基础组件仅将 <code>component_category</code>（8 大类）与 <code>component_type</code>（具体组件名）提升为标量倒排索引；HTTP/DB/MQ/Cache 等协议细节全部沉淀在 <code>extra</code> VARIANT 槽位中，兼顾紧凑表结构与按需演进。</p>
       </div>
       <div class="card reveal" data-d="3">
-        <span class="num">04 · 统一 extra 嵌套口袋</span>
-        <h3>两表共享 <span id="txtSharedCols">18</span> 列底座与一致扩展风格</h3>
-        <p>两张表均采用 <code>extra</code> VARIANT 嵌套 JSON（Schema 强制禁止顶层点号字面量键），<code>cluster_name</code> 统一指基础设施集群、<code>service_name</code> 统一指逻辑服务/站点/组件集群名，消除跨表记忆负担。</p>
+        <span class="num">04 · 规范化 extra 嵌套槽位</span>
+        <h3>10 组固定槽位，禁止点号键与重复标量</h3>
+        <p><code>extra</code> 严格采用嵌套 JSON（Schema 禁止顶层点号字面量键），按 <code>k8s</code>/<code>docker</code>/<code>log</code>/<code>process</code>/<code>trace</code>/<code>business</code>/<code>http</code>/<code>db</code>/<code>mq</code>/<code>cache</code> 清晰分层，零空串、零空对象。</p>
       </div>
     </div>
   </div>
@@ -397,33 +389,32 @@ a.extra-jump:hover{text-decoration:underline}
 <section class="sec" id="instance" data-m="guide">
   <div class="wrap">
     <div class="eyebrow reveal">Correlation &amp; Conventions</div>
-    <h2 class="reveal">实例构成规范与跨表联查</h2>
+    <h2 class="reveal">实例构成规范与链路联查</h2>
     <div class="grid g2">
       <div class="card reveal">
         <span class="num">前后文保序锚点</span>
         <h3><code>instance_id</code> + <code>seq</code></h3>
         <p>查询固定 <code>WHERE tenant_id=? AND instance_id=? ORDER BY occur_time, seq, raw_id</code>：</p>
         <div class="spec-code-block">
-          <div><span class="k">k8s</span>→ &lt;pod_name&gt;/&lt;container_name&gt;</div>
-          <div><span class="k">docker</span>→ &lt;host_name&gt;/&lt;container_name&gt;</div>
+          <div><span class="k">k8s</span>→ &lt;pod_name&gt;[/&lt;container_name&gt;]</div>
+          <div><span class="k">docker</span>→ &lt;container_id&gt; 或 &lt;host_name&gt;/&lt;container_name&gt;</div>
           <div><span class="k">file</span>→ &lt;host_name&gt;:&lt;service_name&gt;[:instance]</div>
           <div><span class="k">systemd</span>→ &lt;host_name&gt;:&lt;systemd_unit&gt;</div>
         </div>
       </div>
       <div class="card reveal" data-d="1">
-        <span class="num">跨三表钻取</span>
+        <span class="num">单表钻取与安全联动</span>
         <h3>应用 ↔ 组件 ↔ 安全行为</h3>
         <ul class="corr-list">
-          <li><b>有链路追踪</b>：<code>app_log.trace_id = infra_log.trace_id</code>（缺失 W3C Trace 时回落 <code>request_id</code>）。</li>
-          <li><b>数据库反查</b>：通过 <code>infra_log.client_ip</code>、<code>actor</code> 与时间窗定位调用方应用。</li>
-          <li><b>安全行为联动</b>：高危 DDL / 鉴权失败允许一源双出至 <code>sdm_event_behavior</code>，经 <code>raw_id</code> 关联原文。</li>
+          <li><b>同表链路追踪</b>：一个 <code>WHERE trace_id = ?</code> 同时拉出入口网关、业务应用与下游组件日志。</li>
+          <li><b>基础组件过滤</b>：<code>WHERE log_domain='infra' AND component_category='gateway'</code> 走倒排索引直出。</li>
+          <li><b>安全行为联动</b>：高危 DDL / 鉴权失败一源双出至 <code>sdm_event_behavior</code>，经 <code>raw_id</code> 关联回查。</li>
         </ul>
       </div>
     </div>
     <div style="margin-top:24px;display:flex;gap:10px;flex-wrap:wrap">
       <a class="btn btn-p" href="#mode-ref" onclick="setMode('ref');return false;">查看完整字段与枚举手册 →</a>
-      <a class="btn btn-s" href="../log-record/docs/app-log.md">app_log 设计原文</a>
-      <a class="btn btn-s" href="../log-record/docs/infra-log.md">infra_log 设计原文</a>
+      <a class="btn btn-s" href="../log-record/docs/log-record.md">log_record v2.0 规范原文</a>
       <a class="btn btn-s" href="../log-record/docs/v2-enums.md">枚举闭集原文</a>
     </div>
   </div>
@@ -434,63 +425,44 @@ a.extra-jump:hover{text-decoration:underline}
   <div class="wrap">
     <div class="eyebrow">Reference Manual</div>
     <h2>字段手册、枚举闭集与 DDL</h2>
-    <p class="lede">覆盖应用日志（<code>app_log</code>）与基础组件日志（<code>infra_log</code>）的物理字段、<code>extra</code> 扩展槽位、枚举闭集、建表 DDL 与传输样例。</p>
+    <p class="lede"><code>runtime_log.log_record</code>（v2.0）统一单表的 24 个物理字段、<code>extra</code> 扩展槽位、枚举闭集、建表 DDL 与传输样例。</p>
 
     <div class="rt-tabs" id="rtTabs">
-      <button type="button" class="rt-tab on" data-tab="app">app_log 字段 <span class="pill-n" id="cntApp">22</span></button>
-      <button type="button" class="rt-tab" data-tab="infra">infra_log 字段 <span class="pill-n" id="cntInfra">29</span></button>
-      <button type="button" class="rt-tab" data-tab="extra">extra 扩展字段 <span class="pill-n" id="cntSlots">11</span></button>
-      <button type="button" class="rt-tab" data-tab="enums">枚举闭集 <span class="pill-n" id="cntEnums">8</span></button>
+      <button type="button" class="rt-tab on" data-tab="cols">log_record 字段 <span class="pill-n" id="cntCols">24</span></button>
+      <button type="button" class="rt-tab" data-tab="extra">extra 扩展字段 <span class="pill-n" id="cntSlots">10</span></button>
+      <button type="button" class="rt-tab" data-tab="enums">枚举闭集 <span class="pill-n" id="cntEnums">5</span></button>
       <button type="button" class="rt-tab" data-tab="ddl">Doris DDL &amp; 样例 JSON</button>
     </div>
 
-    <div class="rt-panel on" id="panel-app">
+    <div class="rt-panel on" id="panel-cols">
       <div class="cat-bar">
         <label class="cat-search">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input type="text" id="qApp" placeholder="按列名、类型、索引或说明检索 app_log 字段…">
+          <input type="text" id="qCols" placeholder="按列名、类型、索引或说明检索 log_record 字段…">
         </label>
-        <div class="filter-chips" id="fApp">
+        <div class="filter-chips" id="fCols">
           <button type="button" class="f-chip" data-f="req">仅必填</button>
           <button type="button" class="f-chip" data-f="idx">仅带索引</button>
-          <button type="button" class="f-chip" data-f="shared">共享底座</button>
+          <button type="button" class="f-chip" data-f="infra">基础组件分类</button>
         </div>
-        <span class="cat-count" id="qAppCnt"></span>
+        <span class="cat-count" id="qColsCnt"></span>
       </div>
-      <div class="tbl-wrap"><table class="rt-tbl"><thead><tr><th>#</th><th>列名</th><th>物理类型</th><th>必填</th><th>索引</th><th>说明</th></tr></thead><tbody id="tbApp"></tbody></table></div>
-      <div class="tbl-legend"><span><i class="sh-dot"></i>带青色圆点表示两表共享公共底座列</span></div>
-    </div>
-
-    <div class="rt-panel" id="panel-infra">
-      <div class="cat-bar">
-        <label class="cat-search">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input type="text" id="qInfra" placeholder="按列名、类型、索引或说明检索 infra_log 字段…">
-        </label>
-        <div class="filter-chips" id="fInfra">
-          <button type="button" class="f-chip" data-f="req">仅必填</button>
-          <button type="button" class="f-chip" data-f="idx">仅带索引</button>
-          <button type="button" class="f-chip" data-f="shared">共享底座</button>
-        </div>
-        <span class="cat-count" id="qInfraCnt"></span>
-      </div>
-      <div class="tbl-wrap"><table class="rt-tbl"><thead><tr><th>#</th><th>列名</th><th>物理类型</th><th>必填</th><th>索引</th><th>说明</th></tr></thead><tbody id="tbInfra"></tbody></table></div>
-      <div class="tbl-legend"><span><i class="sh-dot"></i>带青色圆点表示两表共享公共底座列</span></div>
+      <div class="tbl-wrap"><table class="rt-tbl"><thead><tr><th>#</th><th>列名</th><th>物理类型</th><th>必填</th><th>索引</th><th>说明</th></tr></thead><tbody id="tbCols"></tbody></table></div>
     </div>
 
     <div class="rt-panel" id="panel-extra">
       <div class="extra-rules">
-        <strong>extra 约束：</strong>① 必须为纯嵌套 JSON 对象（JSON Schema 已禁止顶层点号字面量键如 <code>{"k8s.pod_name":"x"}</code>）；② 禁止重复写入已有标量列，禁止再存一份 <code>body</code>；③ 某扩展键成为高频过滤条件后再通过 Doris <code>light_schema_change</code> 升为标量列。
+        <strong>extra 约束：</strong>① 必须为纯嵌套 JSON 对象（JSON Schema 禁止顶层点号字面量键如 <code>{"k8s.pod_name":"x"}</code>）；② 禁止重复写入已有标量列或正文 <code>body</code>；③ 某扩展键成为高频过滤条件后再通过 Doris <code>light_schema_change</code> 升为标量列。
       </div>
       <div class="cat-bar">
         <label class="cat-search">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input type="text" id="qExtra" placeholder="按槽位名（如 db / http / k8s）、子键或说明检索扩展字段…">
+          <input type="text" id="qExtra" placeholder="按槽位名（如 k8s / http / db / business）、子键或说明检索扩展字段…">
         </label>
         <div class="filter-chips" id="fExtra">
           <button type="button" class="f-chip on" data-t="all">全部</button>
-          <button type="button" class="f-chip" data-t="app_log">app_log</button>
-          <button type="button" class="f-chip" data-t="infra_log">infra_log</button>
+          <button type="button" class="f-chip" data-t="app">应用与通用</button>
+          <button type="button" class="f-chip" data-t="infra">基础组件</button>
         </div>
         <span class="cat-count" id="qExtraCnt"></span>
       </div>
@@ -517,14 +489,14 @@ a.extra-jump:hover{text-decoration:underline}
   <div class="wrap">
     <div class="eyebrow">Changelog</div>
     <h2>运行日志标准修订记录</h2>
-    <p class="lede">记录 <code>app_log</code> 与 <code>infra_log</code> 契约、枚举与 DDL 的演进历史。</p>
+    <p class="lede">记录 <code>runtime_log.log_record</code> 契约、枚举与 DDL 的演进历史。</p>
     <!--__CHANGES__-->
   </div>
 </section>
 
 <footer>
   <div class="wrap" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:28px 0;border-top:1px solid var(--line);font:400 12.5px var(--mono);color:var(--t3)">
-    <span>Dayu-SDM 运行日志标准 · app_log v2.0 &amp; infra_log v1.0</span>
+    <span>Dayu-SDM 运行日志标准 · runtime_log.log_record v2.0</span>
     <span>构建日期：__BUILD_DATE__</span>
   </div>
 </footer>
@@ -557,10 +529,8 @@ function switchRefTab(t){
 document.querySelectorAll('#rtTabs .rt-tab').forEach(btn=>{
   btn.addEventListener('click',()=>switchRefTab(btn.dataset.tab));
 });
-function jumpToExtra(tbl){
+function jumpToExtra(){
   switchRefTab('extra');
-  const btn=document.querySelector(`#fExtra .f-chip[data-t="${tbl}"]`);
-  if(btn) btn.click();
   document.getElementById('ref-top').scrollIntoView({behavior:'smooth'});
 }
 
@@ -572,68 +542,60 @@ function renderIdxBadges(idx){
   }).join('');
 }
 
-function makeTableController(tableName, list, sharedSet, tbId, qId, fId, cntId){
-  const state={q:'', filters:new Set()};
-  function draw(){
-    const kw=state.q.trim().toLowerCase();
-    const rows=list.filter(c=>{
-      if(state.filters.has('req') && !c.required) return false;
-      if(state.filters.has('idx') && (!c.index || c.index==='—')) return false;
-      if(state.filters.has('shared') && !sharedSet.has(c.name)) return false;
-      if(kw && !(c.name+' '+c.type+' '+c.index+' '+c.desc).toLowerCase().includes(kw)) return false;
-      return true;
-    });
-    document.getElementById(cntId).textContent=`显示 ${rows.length} / ${list.length}`;
-    document.getElementById(tbId).innerHTML=rows.map(c=>`
-      <tr>
-        <td class="c-num">${c.n}</td>
-        <td class="c-name"><code>${esc(c.name)}</code>${sharedSet.has(c.name)?'<i class="sh-dot" title="两表共享底座列"></i>':''}</td>
-        <td class="c-type"><code>${esc(c.type)}</code></td>
-        <td>${c.required?'<span class="badge-req">必填</span>':'<span class="badge-opt">可空</span>'}</td>
-        <td>${renderIdxBadges(c.index)}</td>
-        <td class="c-desc">${esc(c.desc)}${c.name==='extra'?`<a class="extra-jump" href="#panel-extra" onclick="jumpToExtra('${tableName}');return false;">查看扩展字段 →</a>`:''}</td>
-      </tr>`).join('') || '<tr><td colspan="6" style="text-align:center;padding:28px;color:var(--t3)">无匹配字段</td></tr>';
-  }
-  document.getElementById(qId).addEventListener('input',e=>{state.q=e.target.value;draw();});
-  document.querySelectorAll('#'+fId+' .f-chip').forEach(ch=>{
-    ch.addEventListener('click',()=>{
-      const f=ch.dataset.f;
-      if(state.filters.has(f)){state.filters.delete(f);ch.classList.remove('on');}
-      else{state.filters.add(f);ch.classList.add('on');}
-      draw();
-    });
-  });
-  draw();
-}
-
 function copyText(btn, text){
   navigator.clipboard.writeText(text).then(()=>{const o=btn.textContent;btn.textContent='已复制';setTimeout(()=>btn.textContent=o,1400);});
 }
 
 (function init(){
-  const app=RT_DATA.app||{cols:[],ddl:'',samples:[]};
-  const infra=RT_DATA.infra||{cols:[],ddl:'',samples:[]};
-  const appNames=new Set(app.cols.map(c=>c.name));
-  const sharedSet=new Set(infra.cols.map(c=>c.name).filter(n=>appNames.has(n)));
-
-  document.getElementById('stAppCols').textContent=app.cols.length;
-  document.getElementById('stInfraCols').textContent=infra.cols.length;
-  document.getElementById('stSharedCols').textContent=RT_DATA.sharedCols??sharedSet.size;
-  document.getElementById('txtSharedCols').textContent=RT_DATA.sharedCols??sharedSet.size;
-  document.getElementById('cntApp').textContent=app.cols.length;
-  document.getElementById('cntInfra').textContent=infra.cols.length;
-  document.getElementById('cntSlots').textContent=(RT_DATA.extraSlots||[]).length;
-  document.getElementById('cntEnums').textContent=(RT_DATA.enums||[]).length;
-
-  makeTableController('app_log', app.cols, sharedSet, 'tbApp', 'qApp', 'fApp', 'qAppCnt');
-  makeTableController('infra_log', infra.cols, sharedSet, 'tbInfra', 'qInfra', 'fInfra', 'qInfraCnt');
-
+  const tbl=RT_DATA.table||{cols:[],ddl:'',samples:[]};
+  const cols=tbl.cols||[];
   const slots=RT_DATA.extraSlots||[];
-  const exState={q:'', tbl:'all'};
+  const enums=RT_DATA.enums||[];
+
+  document.getElementById('stTotalCols').textContent=cols.length;
+  document.getElementById('stExtraSlots').textContent=slots.length;
+  document.getElementById('cntCols').textContent=cols.length;
+  document.getElementById('cntSlots').textContent=slots.length;
+  document.getElementById('cntEnums').textContent=enums.length;
+
+  const colState={q:'', filters:new Set()};
+  const infraColNames=new Set(['component_category','component_type']);
+  function drawCols(){
+    const kw=colState.q.trim().toLowerCase();
+    const rows=cols.filter(c=>{
+      if(colState.filters.has('req') && !c.required) return false;
+      if(colState.filters.has('idx') && (!c.index || c.index==='—')) return false;
+      if(colState.filters.has('infra') && !infraColNames.has(c.name)) return false;
+      if(kw && !(c.name+' '+c.type+' '+c.index+' '+c.desc).toLowerCase().includes(kw)) return false;
+      return true;
+    });
+    document.getElementById('qColsCnt').textContent=`显示 ${rows.length} / ${cols.length}`;
+    document.getElementById('tbCols').innerHTML=rows.map(c=>`
+      <tr>
+        <td class="c-num">${c.n}</td>
+        <td class="c-name"><code>${esc(c.name)}</code></td>
+        <td class="c-type"><code>${esc(c.type)}</code></td>
+        <td>${c.required?'<span class="badge-req">必填</span>':'<span class="badge-opt">可空</span>'}</td>
+        <td>${renderIdxBadges(c.index)}</td>
+        <td class="c-desc">${esc(c.desc)}${c.name==='extra'?'<a class="extra-jump" href="#panel-extra" onclick="jumpToExtra();return false;">查看扩展字段 →</a>':''}</td>
+      </tr>`).join('') || '<tr><td colspan="6" style="text-align:center;padding:28px;color:var(--t3)">无匹配字段</td></tr>';
+  }
+  document.getElementById('qCols').addEventListener('input',e=>{colState.q=e.target.value;drawCols();});
+  document.querySelectorAll('#fCols .f-chip').forEach(ch=>{
+    ch.addEventListener('click',()=>{
+      const f=ch.dataset.f;
+      if(colState.filters.has(f)){colState.filters.delete(f);ch.classList.remove('on');}
+      else{colState.filters.add(f);ch.classList.add('on');}
+      drawCols();
+    });
+  });
+  drawCols();
+
+  const exState={q:'', grp:'all'};
   function drawSlots(){
     const kw=exState.q.trim().toLowerCase();
     const list=slots.filter(s=>{
-      if(exState.tbl!=='all' && s.table!==exState.tbl) return false;
+      if(exState.grp!=='all' && s.group!==exState.grp) return false;
       if(!kw) return true;
       const hay=(s.slot+' '+s.title+' '+s.scene+' '+s.fields.map(f=>f.key+' '+f.type+' '+f.desc).join(' ')).toLowerCase();
       return hay.includes(kw);
@@ -644,7 +606,7 @@ function copyText(btn, text){
         <div class="slot-head">
           <div class="slot-top">
             <span class="slot-path">${esc(s.slot)}</span>
-            <span class="slot-tbl-tag ${s.table==='infra_log'?'infra':''}">${esc(s.table)}</span>
+            <span class="slot-tbl-tag ${s.group==='infra'?'infra':''}">${s.group==='infra'?'基础组件':'应用与通用'}</span>
           </div>
           <div class="slot-meta"><b>${esc(s.title)}</b> · ${esc(s.scene)}</div>
         </div>
@@ -658,24 +620,23 @@ function copyText(btn, text){
     ch.addEventListener('click',()=>{
       document.querySelectorAll('#fExtra .f-chip').forEach(x=>x.classList.remove('on'));
       ch.classList.add('on');
-      exState.tbl=ch.dataset.t;
+      exState.grp=ch.dataset.t;
       drawSlots();
     });
   });
   drawSlots();
 
-  document.getElementById('enumGrid').innerHTML=(RT_DATA.enums||[]).map(en=>`
+  document.getElementById('enumGrid').innerHTML=enums.map(en=>`
     <div class="enum-card">
       <div class="enum-head"><h3>${esc(en.field)}</h3><span class="enum-cnt">${en.values.length} 项</span></div>
       <p class="ec-sub">${esc(en.scope)} · ${esc(en.desc)}</p>
       <div class="enum-chips">${en.values.map(v=>`<span class="enum-chip">${esc(v)}</span>`).join('')}</div>
     </div>`).join('');
 
+  const sampleLabels=['K8s 业务应用样例','宿主机文件应用样例','APISIX 网关访问样例','PostgreSQL 慢查询样例'];
   const blocks=[
-    {kind:'ddl', title:'runtime_log.app_log — Doris DDL (020_app_log.sql)', code:app.ddl},
-    {kind:'ddl', title:'runtime_log.infra_log — Doris DDL (030_infra_log.sql)', code:infra.ddl},
-    ...app.samples.map((s,i)=>({kind:'sample', title:`app_log Kafka 传输样例 #${i+1}`, code:JSON.stringify(s,null,2)})),
-    ...infra.samples.map((s,i)=>({kind:'sample', title:`infra_log Kafka 传输样例 #${i+1}`, code:JSON.stringify(s,null,2)})),
+    {kind:'ddl', title:'runtime_log.log_record — Doris DDL (010_log_record.sql)', code:tbl.ddl},
+    ...(tbl.samples||[]).map((s,i)=>({kind:'sample', title:`log_record Kafka 传输样例 #${i+1}（${sampleLabels[i]||'样例'}）`, code:JSON.stringify(s,null,2)})),
   ];
   const host=document.getElementById('ddlBoxes');
   function drawDdl(filterKind){

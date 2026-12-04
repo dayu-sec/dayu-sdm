@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dayu-SDM 运行日志标准 · app_log &amp; infra_log</title>
-<meta name="description" content="Dayu-SDM 运行日志标准（预览版）：app_log（应用日志 v2.0）与 infra_log（基础组件日志 v1.0）的逻辑契约、枚举闭集、Doris DDL 与脱敏样例。">
+<title>Dayu-SDM 运行日志标准 · log_record v2.0</title>
+<meta name="description" content="Dayu-SDM 统一运行日志标准（log_record v2.0）：24 列统一单表覆盖业务应用、平台服务与基础组件日志，含枚举闭集、extra 扩展槽位、Doris DDL 与脱敏样例。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -765,23 +765,22 @@ a.extra-jump:hover{text-decoration:underline}
   <div class="glow glow-a"></div>
   <div class="glow glow-b"></div>
   <div class="hero-in">
-    <div class="hero-pill reveal in"><span class="dot"></span>运行日志域（预览版）· app_log v2.0 + infra_log v1.0</div>
+    <div class="hero-pill reveal in"><span class="dot"></span>运行日志域 · log_record v2.0 统一单表</div>
     <h1 class="reveal in" data-d="1">Dayu-SDM <span class="g">运行日志标准</span></h1>
     <p class="hero-sub reveal in" data-d="2">
-      面向应用排障与基础设施可观测的统一日志表体系（库 <code>runtime_log</code>）：
-      <strong><code>app_log</code></strong> 承接容器与非容器应用日志及统一收集日志，
-      <strong><code>infra_log</code></strong> 承接数据库、缓存、消息队列与网关等基础软件组件日志。
+      面向应用排障与基础组件可观测的统一日志表 <strong><code>runtime_log.log_record</code></strong>（24 列）：
+      通过 <code>log_domain</code> + <code>component_category</code> + <code>component_type</code> 一张表承接业务应用、平台服务、数据库/缓存/MQ/网关及通用日志；
       与安全行为表 <code>sdm_event_behavior</code> 严格分域，互不污染。
     </p>
     <div class="hero-cta reveal in" data-d="2">
       <a class="btn btn-p" href="#mode-ref" onclick="setMode('ref');return false;">查字段与枚举手册</a>
-      <a class="btn btn-s" href="#boundary">看三表职责边界</a>
+      <a class="btn btn-s" href="#boundary">看域边界与设计</a>
     </div>
     <div class="hero-stats reveal in" data-d="3">
-      <div class="stat"><b id="stAppCols">—</b><span>app_log 列（含 extra）</span></div>
-      <div class="stat"><b id="stInfraCols">—</b><span>infra_log 列（含 extra）</span></div>
-      <div class="stat"><b id="stSharedCols">—</b><span>共享公共底座列</span></div>
-      <div class="stat"><b>2</b><span>独立 Kafka Topic</span></div>
+      <div class="stat"><b id="stTotalCols">24</b><span>log_record 列（含 extra）</span></div>
+      <div class="stat"><b>4</b><span>归属域（log_domain）</span></div>
+      <div class="stat"><b>8</b><span>基础组件大类</span></div>
+      <div class="stat"><b id="stExtraSlots">10</b><span>extra 标准扩展槽位</span></div>
     </div>
   </div>
 </header>
@@ -790,9 +789,9 @@ a.extra-jump:hover{text-decoration:underline}
 <section class="sec" id="boundary" data-m="guide">
   <div class="wrap">
     <div class="eyebrow reveal">Domain Boundary</div>
-    <h2 class="reveal">三表全景与职责边界</h2>
+    <h2 class="reveal">运行日志域与安全行为域分工</h2>
     <p class="lede reveal">
-      把“应用文本堆栈”“基础组件事务与性能”“安全检测行为事实”按数据形态与消费模式分开建模，不再用一张大杂烩表勉强承接所有日志。
+      运行日志统一收敛至单一物理表 <code>runtime_log.log_record</code>，运维排障无需猜表；安全检测与审计行为事实继续保持独立的 <code>sdm2_log.sdm_event_behavior</code>。
     </p>
     <div class="tbl-wrap reveal">
       <table class="rt-tbl guide-tbl">
@@ -801,18 +800,11 @@ a.extra-jump:hover{text-decoration:underline}
         </thead>
         <tbody>
           <tr>
-            <td><code>runtime_log.app_log</code></td>
-            <td><strong>应用日志</strong>（v2.0）</td>
-            <td>容器化 + 非容器化业务/平台应用日志、统一收集通用日志</td>
+            <td><code>runtime_log.log_record</code></td>
+            <td><strong>统一运行日志</strong>（v2.0）</td>
+            <td>业务应用、平台服务、数据库/缓存/MQ/网关/存储/搜索/注册中心及通用收集日志（24 列单表）</td>
             <td><code>DUPLICATE KEY(tenant_id, occur_time, raw_id)</code></td>
-            <td><code>extra</code> VARIANT + <code>body</code> NGRAM_BF</td>
-          </tr>
-          <tr>
-            <td><code>runtime_log.infra_log</code></td>
-            <td><strong>基础组件日志</strong>（v1.0）</td>
-            <td>数据库、缓存、MQ、网关（含 Nginx 全量访问与错误）、搜索、存储、注册中心</td>
-            <td><code>DUPLICATE KEY(tenant_id, occur_time, raw_id)</code></td>
-            <td><code>extra</code> VARIANT + 标量倒排 + <code>duration_ms</code> 数值过滤</td>
+            <td><code>extra</code> VARIANT + <code>body</code> NGRAM_BF + 归属/组件倒排</td>
           </tr>
           <tr>
             <td><code>sdm2_log.sdm_event_behavior</code></td>
@@ -833,24 +825,24 @@ a.extra-jump:hover{text-decoration:underline}
     <h2 class="reveal">四项核心设计决策</h2>
     <div class="grid g2">
       <div class="card reveal">
-        <span class="num">01 · 去 K8s 中心化</span>
-        <h3>一套标量同时支持容器与非容器</h3>
-        <p>去掉 K8s 专属 <code>pod_name</code>，以 <code>deploy_mode</code>（k8s/docker/host/serverless/cloud_managed）+ <code>service_name</code> + <code>instance_id</code> + <code>seq</code> 为核心锚点，让物理机多进程、Docker 与 K8s 多容器在前后文追溯和实例聚合上走同一套 SQL。</p>
+        <span class="num">01 · 单表零心智负担</span>
+        <h3>一张表承接应用与基础组件</h3>
+        <p>运维排障与平台检索统一查询 <code>runtime_log.log_record</code>，通过 <code>log_domain</code>（<code>business</code>/<code>platform</code>/<code>infra</code>/<code>generic</code>）与 <code>component_category</code> / <code>component_type</code> 秒级筛选，不再需要判断某条日志在哪个表里。</p>
       </div>
       <div class="card reveal" data-d="1">
-        <span class="num">02 · 三维度完全正交</span>
-        <h3>归属域 × 部署形态 × 采集通道</h3>
-        <p><code>app_log</code> 将 <code>log_domain</code>（business/platform/generic）、<code>deploy_mode</code> 与 <code>source_type</code>（container_stdout/file/systemd/tcp…）彻底解耦，并新增 <code>log_source</code> 支撑非容器文件与统一收集日志按源检索。</p>
+        <span class="num">02 · 去 K8s 中心化</span>
+        <h3>一套标量同时支持容器、物理机与云托管</h3>
+        <p>以 <code>deploy_mode</code>（k8s/docker/host/serverless/cloud_managed）+ <code>service_name</code> + <code>instance_id</code> + <code>seq</code> 为核心锚点，让容器、宿主机进程与云托管实例的前后文追溯走同一套 SQL。</p>
       </div>
       <div class="card reveal" data-d="2">
-        <span class="num">03 · 故障归因分离</span>
-        <h3>组件故障 vs 查询报错 vs 慢操作</h3>
-        <p><code>infra_log</code> 通过 <code>component_role</code>（fe/be/primary/replica/broker）、<code>log_kind</code>（<code>server_error</code> vs <code>query_error</code> vs <code>slow</code> vs <code>access</code>）、跨组件 <code>error_type</code> 与 <code>duration_ms</code>，让 DBA/SRE 秒分“节点宕机”还是“业务写错 SQL”。</p>
+        <span class="num">03 · 轻标量 + 强 VARIANT</span>
+        <h3>仅保留 2 个高频组件分类列</h3>
+        <p>基础组件仅将 <code>component_category</code>（8 大类）与 <code>component_type</code>（具体组件名）提升为标量倒排索引；HTTP/DB/MQ/Cache 等协议细节全部沉淀在 <code>extra</code> VARIANT 槽位中，兼顾紧凑表结构与按需演进。</p>
       </div>
       <div class="card reveal" data-d="3">
-        <span class="num">04 · 统一 extra 嵌套口袋</span>
-        <h3>两表共享 <span id="txtSharedCols">18</span> 列底座与一致扩展风格</h3>
-        <p>两张表均采用 <code>extra</code> VARIANT 嵌套 JSON（Schema 强制禁止顶层点号字面量键），<code>cluster_name</code> 统一指基础设施集群、<code>service_name</code> 统一指逻辑服务/站点/组件集群名，消除跨表记忆负担。</p>
+        <span class="num">04 · 规范化 extra 嵌套槽位</span>
+        <h3>10 组固定槽位，禁止点号键与重复标量</h3>
+        <p><code>extra</code> 严格采用嵌套 JSON（Schema 禁止顶层点号字面量键），按 <code>k8s</code>/<code>docker</code>/<code>log</code>/<code>process</code>/<code>trace</code>/<code>business</code>/<code>http</code>/<code>db</code>/<code>mq</code>/<code>cache</code> 清晰分层，零空串、零空对象。</p>
       </div>
     </div>
   </div>
@@ -859,33 +851,32 @@ a.extra-jump:hover{text-decoration:underline}
 <section class="sec" id="instance" data-m="guide">
   <div class="wrap">
     <div class="eyebrow reveal">Correlation &amp; Conventions</div>
-    <h2 class="reveal">实例构成规范与跨表联查</h2>
+    <h2 class="reveal">实例构成规范与链路联查</h2>
     <div class="grid g2">
       <div class="card reveal">
         <span class="num">前后文保序锚点</span>
         <h3><code>instance_id</code> + <code>seq</code></h3>
         <p>查询固定 <code>WHERE tenant_id=? AND instance_id=? ORDER BY occur_time, seq, raw_id</code>：</p>
         <div class="spec-code-block">
-          <div><span class="k">k8s</span>→ &lt;pod_name&gt;/&lt;container_name&gt;</div>
-          <div><span class="k">docker</span>→ &lt;host_name&gt;/&lt;container_name&gt;</div>
+          <div><span class="k">k8s</span>→ &lt;pod_name&gt;[/&lt;container_name&gt;]</div>
+          <div><span class="k">docker</span>→ &lt;container_id&gt; 或 &lt;host_name&gt;/&lt;container_name&gt;</div>
           <div><span class="k">file</span>→ &lt;host_name&gt;:&lt;service_name&gt;[:instance]</div>
           <div><span class="k">systemd</span>→ &lt;host_name&gt;:&lt;systemd_unit&gt;</div>
         </div>
       </div>
       <div class="card reveal" data-d="1">
-        <span class="num">跨三表钻取</span>
+        <span class="num">单表钻取与安全联动</span>
         <h3>应用 ↔ 组件 ↔ 安全行为</h3>
         <ul class="corr-list">
-          <li><b>有链路追踪</b>：<code>app_log.trace_id = infra_log.trace_id</code>（缺失 W3C Trace 时回落 <code>request_id</code>）。</li>
-          <li><b>数据库反查</b>：通过 <code>infra_log.client_ip</code>、<code>actor</code> 与时间窗定位调用方应用。</li>
-          <li><b>安全行为联动</b>：高危 DDL / 鉴权失败允许一源双出至 <code>sdm_event_behavior</code>，经 <code>raw_id</code> 关联原文。</li>
+          <li><b>同表链路追踪</b>：一个 <code>WHERE trace_id = ?</code> 同时拉出入口网关、业务应用与下游组件日志。</li>
+          <li><b>基础组件过滤</b>：<code>WHERE log_domain='infra' AND component_category='gateway'</code> 走倒排索引直出。</li>
+          <li><b>安全行为联动</b>：高危 DDL / 鉴权失败一源双出至 <code>sdm_event_behavior</code>，经 <code>raw_id</code> 关联回查。</li>
         </ul>
       </div>
     </div>
     <div style="margin-top:24px;display:flex;gap:10px;flex-wrap:wrap">
       <a class="btn btn-p" href="#mode-ref" onclick="setMode('ref');return false;">查看完整字段与枚举手册 →</a>
-      <a class="btn btn-s" href="../log-record/docs/app-log.md">app_log 设计原文</a>
-      <a class="btn btn-s" href="../log-record/docs/infra-log.md">infra_log 设计原文</a>
+      <a class="btn btn-s" href="../log-record/docs/log-record.md">log_record v2.0 规范原文</a>
       <a class="btn btn-s" href="../log-record/docs/v2-enums.md">枚举闭集原文</a>
     </div>
   </div>
@@ -896,63 +887,44 @@ a.extra-jump:hover{text-decoration:underline}
   <div class="wrap">
     <div class="eyebrow">Reference Manual</div>
     <h2>字段手册、枚举闭集与 DDL</h2>
-    <p class="lede">覆盖应用日志（<code>app_log</code>）与基础组件日志（<code>infra_log</code>）的物理字段、<code>extra</code> 扩展槽位、枚举闭集、建表 DDL 与传输样例。</p>
+    <p class="lede"><code>runtime_log.log_record</code>（v2.0）统一单表的 24 个物理字段、<code>extra</code> 扩展槽位、枚举闭集、建表 DDL 与传输样例。</p>
 
     <div class="rt-tabs" id="rtTabs">
-      <button type="button" class="rt-tab on" data-tab="app">app_log 字段 <span class="pill-n" id="cntApp">22</span></button>
-      <button type="button" class="rt-tab" data-tab="infra">infra_log 字段 <span class="pill-n" id="cntInfra">29</span></button>
-      <button type="button" class="rt-tab" data-tab="extra">extra 扩展字段 <span class="pill-n" id="cntSlots">11</span></button>
-      <button type="button" class="rt-tab" data-tab="enums">枚举闭集 <span class="pill-n" id="cntEnums">8</span></button>
+      <button type="button" class="rt-tab on" data-tab="cols">log_record 字段 <span class="pill-n" id="cntCols">24</span></button>
+      <button type="button" class="rt-tab" data-tab="extra">extra 扩展字段 <span class="pill-n" id="cntSlots">10</span></button>
+      <button type="button" class="rt-tab" data-tab="enums">枚举闭集 <span class="pill-n" id="cntEnums">5</span></button>
       <button type="button" class="rt-tab" data-tab="ddl">Doris DDL &amp; 样例 JSON</button>
     </div>
 
-    <div class="rt-panel on" id="panel-app">
+    <div class="rt-panel on" id="panel-cols">
       <div class="cat-bar">
         <label class="cat-search">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input type="text" id="qApp" placeholder="按列名、类型、索引或说明检索 app_log 字段…">
+          <input type="text" id="qCols" placeholder="按列名、类型、索引或说明检索 log_record 字段…">
         </label>
-        <div class="filter-chips" id="fApp">
+        <div class="filter-chips" id="fCols">
           <button type="button" class="f-chip" data-f="req">仅必填</button>
           <button type="button" class="f-chip" data-f="idx">仅带索引</button>
-          <button type="button" class="f-chip" data-f="shared">共享底座</button>
+          <button type="button" class="f-chip" data-f="infra">基础组件分类</button>
         </div>
-        <span class="cat-count" id="qAppCnt"></span>
+        <span class="cat-count" id="qColsCnt"></span>
       </div>
-      <div class="tbl-wrap"><table class="rt-tbl"><thead><tr><th>#</th><th>列名</th><th>物理类型</th><th>必填</th><th>索引</th><th>说明</th></tr></thead><tbody id="tbApp"></tbody></table></div>
-      <div class="tbl-legend"><span><i class="sh-dot"></i>带青色圆点表示两表共享公共底座列</span></div>
-    </div>
-
-    <div class="rt-panel" id="panel-infra">
-      <div class="cat-bar">
-        <label class="cat-search">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input type="text" id="qInfra" placeholder="按列名、类型、索引或说明检索 infra_log 字段…">
-        </label>
-        <div class="filter-chips" id="fInfra">
-          <button type="button" class="f-chip" data-f="req">仅必填</button>
-          <button type="button" class="f-chip" data-f="idx">仅带索引</button>
-          <button type="button" class="f-chip" data-f="shared">共享底座</button>
-        </div>
-        <span class="cat-count" id="qInfraCnt"></span>
-      </div>
-      <div class="tbl-wrap"><table class="rt-tbl"><thead><tr><th>#</th><th>列名</th><th>物理类型</th><th>必填</th><th>索引</th><th>说明</th></tr></thead><tbody id="tbInfra"></tbody></table></div>
-      <div class="tbl-legend"><span><i class="sh-dot"></i>带青色圆点表示两表共享公共底座列</span></div>
+      <div class="tbl-wrap"><table class="rt-tbl"><thead><tr><th>#</th><th>列名</th><th>物理类型</th><th>必填</th><th>索引</th><th>说明</th></tr></thead><tbody id="tbCols"></tbody></table></div>
     </div>
 
     <div class="rt-panel" id="panel-extra">
       <div class="extra-rules">
-        <strong>extra 约束：</strong>① 必须为纯嵌套 JSON 对象（JSON Schema 已禁止顶层点号字面量键如 <code>{"k8s.pod_name":"x"}</code>）；② 禁止重复写入已有标量列，禁止再存一份 <code>body</code>；③ 某扩展键成为高频过滤条件后再通过 Doris <code>light_schema_change</code> 升为标量列。
+        <strong>extra 约束：</strong>① 必须为纯嵌套 JSON 对象（JSON Schema 禁止顶层点号字面量键如 <code>{"k8s.pod_name":"x"}</code>）；② 禁止重复写入已有标量列或正文 <code>body</code>；③ 某扩展键成为高频过滤条件后再通过 Doris <code>light_schema_change</code> 升为标量列。
       </div>
       <div class="cat-bar">
         <label class="cat-search">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input type="text" id="qExtra" placeholder="按槽位名（如 db / http / k8s）、子键或说明检索扩展字段…">
+          <input type="text" id="qExtra" placeholder="按槽位名（如 k8s / http / db / business）、子键或说明检索扩展字段…">
         </label>
         <div class="filter-chips" id="fExtra">
           <button type="button" class="f-chip on" data-t="all">全部</button>
-          <button type="button" class="f-chip" data-t="app_log">app_log</button>
-          <button type="button" class="f-chip" data-t="infra_log">infra_log</button>
+          <button type="button" class="f-chip" data-t="app">应用与通用</button>
+          <button type="button" class="f-chip" data-t="infra">基础组件</button>
         </div>
         <span class="cat-count" id="qExtraCnt"></span>
       </div>
@@ -979,21 +951,21 @@ a.extra-jump:hover{text-decoration:underline}
   <div class="wrap">
     <div class="eyebrow">Changelog</div>
     <h2>运行日志标准修订记录</h2>
-    <p class="lede">记录 <code>app_log</code> 与 <code>infra_log</code> 契约、枚举与 DDL 的演进历史。</p>
-    <div class="card reveal" style="margin:26px 0 14px;padding:10px 16px;background:var(--acc-dim,#eef);border:1px solid var(--acc-line,#ccd)"><b style="color:var(--acc)">运行日志标准 v2.0 / v1.0（预览版）</b><span style="margin-left:10px;color:var(--t3);font-size:13px">1 项修订</span></div>
-<div class="card reveal chg-item" style="margin-bottom:14px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><span class="tag cyan" style="margin:0">2026-12-02</span><span class="tag gray" style="margin:0">标准发布</span></div><h3 style="margin:0 0 6px">发布 runtime_log.app_log（v2.0）与 runtime_log.infra_log（v1.0）双表标准</h3><p style="margin:0 0 6px;color:var(--t2);font-size:14px">将原强绑定 K8s 且混装应用与组件的 log_record 拆分为两张独立运行日志表：app_log 采用 deploy_mode / source_type / log_domain 三正交维度与 instance_id / seq / log_source，统一兼容容器、非容器与统一收集日志；infra_log 专责数据库、缓存、MQ、网关（含 Nginx 全量访问与错误）等基础软件组件，区分 server_error 与 query_error，两表共享 18 列公共底座（17 标量 + extra 嵌套口袋）。</p><p style="margin:0 0 6px;color:var(--t3);font-size:13px"><b style="color:var(--t2)">影响：</b>新增 app-log / infra-log JSON Schema、020/021/030/031 Doris DDL 与 Routine Load 及独立 Kafka Topic；不影响安全行为域 sdm_event_behavior 与 prod-apply.manifest</p><p style="margin:0;font-size:13px"><a href="../log-record/docs/app-log.md" style="color:var(--acc)">app_log 设计文档</a> · <a href="../log-record/docs/infra-log.md" style="color:var(--acc)">infra_log 设计文档</a> · <a href="../log-record/docs/v2-enums.md" style="color:var(--acc)">枚举闭集</a> · <a href="../log-record/schema/020_app_log.sql" style="color:var(--acc)">020 app_log DDL</a> · <a href="../log-record/schema/030_infra_log.sql" style="color:var(--acc)">030 infra_log DDL</a></p></div>
+    <p class="lede">记录 <code>runtime_log.log_record</code> 契约、枚举与 DDL 的演进历史。</p>
+    <div class="card reveal" style="margin:26px 0 14px;padding:10px 16px;background:var(--acc-dim,#eef);border:1px solid var(--acc-line,#ccd)"><b style="color:var(--acc)">运行日志标准 v2.0</b><span style="margin-left:10px;color:var(--t3);font-size:13px">1 项修订</span></div>
+<div class="card reveal chg-item" style="margin-bottom:14px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><span class="tag cyan" style="margin:0">2026-12-03</span><span class="tag gray" style="margin:0">标准发布</span></div><h3 style="margin:0 0 6px">收敛为统一运行日志单表 runtime_log.log_record（v2.0，24 列）</h3><p style="margin:0 0 6px;color:var(--t2);font-size:14px">将运行日志域收敛为单一物理表 runtime_log.log_record（24 列），消除运维跨表检索负担：通过 log_domain（business/platform/infra/generic）与 component_category / component_type 两个倒排索引列区分业务应用、平台服务与 8 大类基础软件组件；HTTP/DB/MQ/Cache 等协议细节沉淀在规范化 extra 嵌套槽位（10 组槽位，禁止顶层点号键），与安全行为域 sdm_event_behavior 保持严格隔离。</p><p style="margin:0 0 6px;color:var(--t3);font-size:13px"><b style="color:var(--t2)">影响：</b>更新 log-record.schema.json、010_log_record.sql 与 011_routine_load_log_record.sql（消费 runtime_log_v2）；不影响安全行为域 sdm_event_behavior 与 prod-apply.manifest</p><p style="margin:0;font-size:13px"><a href="../log-record/docs/log-record.md" style="color:var(--acc)">log_record v2.0 设计规范</a> · <a href="../log-record/contracts/log-record.schema.json" style="color:var(--acc)">log_record 契约 Schema</a> · <a href="../log-record/docs/v2-enums.md" style="color:var(--acc)">枚举闭集</a> · <a href="../log-record/schema/010_log_record.sql" style="color:var(--acc)">010 log_record DDL</a> · <a href="../log-record/schema/011_routine_load_log_record.sql" style="color:var(--acc)">011 Routine Load</a></p></div>
   </div>
 </section>
 
 <footer>
   <div class="wrap" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:28px 0;border-top:1px solid var(--line);font:400 12.5px var(--mono);color:var(--t3)">
-    <span>Dayu-SDM 运行日志标准 · app_log v2.0 &amp; infra_log v1.0</span>
-    <span>构建日期：2026-12-02</span>
+    <span>Dayu-SDM 运行日志标准 · runtime_log.log_record v2.0</span>
+    <span>构建日期：2026-12-04</span>
   </div>
 </footer>
 
 <script>
-const RT_DATA = {"app": {"cols": [{"n": 1, "name": "tenant_id", "type": "VARCHAR(128)", "required": true, "index": "Key", "desc": "租户 ID；平台自身固定 dayu-sec，禁止空白"}, {"n": 2, "name": "occur_time", "type": "DATETIME(3)", "required": true, "index": "Key", "desc": "日志发生时间 UTC，分区键"}, {"n": 3, "name": "raw_id", "type": "VARCHAR(128)", "required": true, "index": "Key", "desc": "追踪 ID，非去重键，非 SDM event_id"}, {"n": 4, "name": "seq", "type": "BIGINT", "required": false, "index": "—", "desc": "同毫秒保序键（Agent 单调序号或文件偏移）"}, {"n": 5, "name": "ingest_time", "type": "DATETIME(3)", "required": false, "index": "—", "desc": "进入平台时间 UTC"}, {"n": 6, "name": "schema_version", "type": "VARCHAR(32)", "required": true, "index": "—", "desc": "契约版本，现行 2.0"}, {"n": 7, "name": "log_domain", "type": "VARCHAR(32)", "required": true, "index": "倒排", "desc": "business/platform/generic"}, {"n": 8, "name": "deploy_mode", "type": "VARCHAR(32)", "required": true, "index": "倒排", "desc": "k8s/docker/host/serverless/unknown"}, {"n": 9, "name": "source_type", "type": "VARCHAR(32)", "required": true, "index": "—", "desc": "container_stdout/file/systemd/syslog/tcp/http/otlp"}, {"n": 10, "name": "log_source", "type": "VARCHAR(255)", "required": false, "index": "Bloom", "desc": "采集源标识（日志文件路径/systemd unit/统一收集 tag）"}, {"n": 11, "name": "env", "type": "VARCHAR(32)", "required": false, "index": "倒排", "desc": "部署环境（prod/staging/test/dev）"}, {"n": 12, "name": "cluster_name", "type": "VARCHAR(255)", "required": false, "index": "倒排", "desc": "基础设施所在集群或资源池名"}, {"n": 13, "name": "namespace", "type": "VARCHAR(255)", "required": false, "index": "倒排", "desc": "逻辑分组或 K8s namespace"}, {"n": 14, "name": "service_name", "type": "VARCHAR(255)", "required": false, "index": "Bloom", "desc": "逻辑服务/应用名；禁止写入 unknown"}, {"n": 15, "name": "service_version", "type": "VARCHAR(64)", "required": false, "index": "倒排", "desc": "应用版本号或容器镜像 tag"}, {"n": 16, "name": "instance_id", "type": "VARCHAR(255)", "required": false, "index": "Bloom", "desc": "部署无关实例唯一标识（前后文追溯锚点）"}, {"n": 17, "name": "host_name", "type": "VARCHAR(255)", "required": false, "index": "—", "desc": "宿主机/节点名"}, {"n": 18, "name": "host_ip", "type": "VARCHAR(64)", "required": false, "index": "—", "desc": "宿主机/节点 IP"}, {"n": 19, "name": "severity", "type": "VARCHAR(16)", "required": false, "index": "倒排", "desc": "归一化日志级别：trace/debug/info/warn/error/fatal"}, {"n": 20, "name": "trace_id", "type": "VARCHAR(128)", "required": false, "index": "Bloom", "desc": "W3C trace_id，缺失时回落 request_id/correlation_id"}, {"n": 21, "name": "body", "type": "STRING", "required": false, "index": "NGRAM_BF", "desc": "唯一正文（多行堆栈已拼接，单条上限 1 MiB）"}, {"n": 22, "name": "extra", "type": "VARIANT", "required": false, "index": "—", "desc": "固定嵌套 JSON 口袋：k8s/docker/log/process/trace/business"}], "ddl": "-- app_log (v2.0)：应用日志（兼容容器化 + 非容器化应用，兼承接统一收集的通用日志）。\n-- 与 infra_log 同放 __RUNTIME_LOG_DB__（正式库 runtime_log）；DUPLICATE KEY 追加写入。\n-- 正文检索：NGRAM_BF（per-block bloom 跳数索引）+ LIKE 子串匹配（≥3 字符）。\n-- 保留期由部署层 __DYNAMIC_PARTITION_START__ / __HISTORY_PARTITION_NUM__ 替换（默认 15 天）。\n-- 兼容性：部分早期 doris-4.1.0-rc 版本不支持 auto_analyze_policy，如遇 Unknown properties 可在建表时移除该属性。\n-- 草案，未进入 log-model/schema/prod-apply.manifest。\nCREATE TABLE IF NOT EXISTS __RUNTIME_LOG_DB__.app_log (\n    `tenant_id`       VARCHAR(128) NOT NULL COMMENT '租户 ID；平台自身固定 dayu-sec，禁止空白',\n    `occur_time`      DATETIME(3)  NOT NULL COMMENT '日志发生时间 UTC，分区键',\n    `raw_id`          VARCHAR(128) NOT NULL COMMENT '追踪 ID，非去重键，非 SDM event_id',\n    `seq`             BIGINT       NULL     COMMENT '同毫秒保序键（Agent 单调序号或文件偏移）',\n    `ingest_time`     DATETIME(3)  NULL     COMMENT '进入平台时间 UTC',\n    `schema_version`  VARCHAR(32)  NOT NULL DEFAULT '2.0' COMMENT '契约版本，现行 2.0',\n    `log_domain`      VARCHAR(32)  NOT NULL COMMENT 'business/platform/generic',\n    `deploy_mode`     VARCHAR(32)  NOT NULL COMMENT 'k8s/docker/host/serverless/unknown',\n    `source_type`     VARCHAR(32)  NOT NULL COMMENT 'container_stdout/file/systemd/syslog/tcp/http/otlp',\n    `log_source`      VARCHAR(255) NULL     COMMENT '采集源标识（日志文件路径/systemd unit/统一收集 tag）',\n    `env`             VARCHAR(32)  NULL     COMMENT '部署环境（prod/staging/test/dev）',\n    `cluster_name`    VARCHAR(255) NULL     COMMENT '基础设施所在集群或资源池名',\n    `namespace`       VARCHAR(255) NULL     COMMENT '逻辑分组或 K8s namespace',\n    `service_name`    VARCHAR(255) NULL     COMMENT '逻辑服务/应用名；禁止写入 unknown',\n    `service_version` VARCHAR(64)  NULL     COMMENT '应用版本号或容器镜像 tag',\n    `instance_id`     VARCHAR(255) NULL     COMMENT '部署无关实例唯一标识（前后文追溯锚点）',\n    `host_name`       VARCHAR(255) NULL     COMMENT '宿主机/节点名',\n    `host_ip`         VARCHAR(64)  NULL     COMMENT '宿主机/节点 IP',\n    `severity`        VARCHAR(16)  NULL     COMMENT '归一化日志级别：trace/debug/info/warn/error/fatal',\n    `trace_id`        VARCHAR(128) NULL     COMMENT 'W3C trace_id，缺失时回落 request_id/correlation_id',\n    `body`            STRING       NULL     COMMENT '唯一正文（多行堆栈已拼接，单条上限 1 MiB）',\n    `extra`           VARIANT      NULL     COMMENT '固定嵌套 JSON 口袋：k8s/docker/log/process/trace/business',\n    INDEX `idx_log_domain`      (`log_domain`)      USING INVERTED COMMENT '归属域过滤',\n    INDEX `idx_deploy_mode`     (`deploy_mode`)     USING INVERTED COMMENT '部署形态过滤',\n    INDEX `idx_env`             (`env`)             USING INVERTED COMMENT '环境过滤',\n    INDEX `idx_cluster_name`    (`cluster_name`)    USING INVERTED COMMENT '集群过滤',\n    INDEX `idx_namespace`       (`namespace`)       USING INVERTED COMMENT '命名空间/分组过滤',\n    INDEX `idx_service_version` (`service_version`) USING INVERTED COMMENT '版本灰度过滤',\n    INDEX `idx_severity`        (`severity`)        USING INVERTED COMMENT '日志级别过滤',\n    INDEX `idx_body_ngram`      (`body`)            USING NGRAM_BF PROPERTIES (\"gram_size\" = \"3\", \"bf_size\" = \"1024\") COMMENT '正文 LIKE 子串跳数索引'\n)\nDUPLICATE KEY(`tenant_id`, `occur_time`, `raw_id`)\nPARTITION BY RANGE(`occur_time`) ()\nDISTRIBUTED BY HASH(`tenant_id`, `raw_id`) BUCKETS 16\nPROPERTIES (\n    \"replication_num\" = \"1\",\n    \"compression\" = \"ZSTD\",\n    \"storage_format\" = \"V3\",\n    \"inverted_index_storage_format\" = \"V3\",\n    \"bloom_filter_columns\" = \"service_name,instance_id,log_source,trace_id\",\n    \"dynamic_partition.enable\" = \"true\",\n    \"dynamic_partition.time_unit\" = \"DAY\",\n    \"dynamic_partition.time_zone\" = \"Etc/UTC\",\n    \"dynamic_partition.start\" = \"__DYNAMIC_PARTITION_START__\",\n    \"dynamic_partition.end\" = \"3\",\n    \"dynamic_partition.prefix\" = \"p\",\n    \"dynamic_partition.buckets\" = \"16\",\n    \"dynamic_partition.create_history_partition\" = \"true\",\n    \"dynamic_partition.history_partition_num\" = \"__HISTORY_PARTITION_NUM__\",\n    \"light_schema_change\" = \"true\",\n    \"auto_analyze_policy\" = \"disable\"\n);", "samples": [{"tenant_id": "dayu-sec", "occur_time": 1762329606954, "raw_id": "k8s.default.wp-monitor-7bbfd9f988-7fvtv.1762329606954.48000001", "seq": 48000001, "ingest_time": 1762329607120, "schema_version": "2.0", "log_domain": "platform", "deploy_mode": "k8s", "source_type": "container_stdout", "log_source": "/var/log/pods/default_wp-monitor-7bbfd9f988-7fvtv/wp-monitor/0.log", "env": "prod", "cluster_name": "prod-k8s-01", "namespace": "default", "service_name": "wp-monitor", "service_version": "v1.0.14-alpha", "instance_id": "wp-monitor-7bbfd9f988-7fvtv/wp-monitor", "host_name": "k8s-node-01", "host_ip": "192.0.2.10", "severity": "error", "trace_id": null, "body": "2026-11-05T08:00:06.954745Z ERROR wp_monitor::infrastructure::wf_repository: wf sub-query failed, error=vm request failed", "extra": {"k8s": {"pod_name": "wp-monitor-7bbfd9f988-7fvtv", "container_name": "wp-monitor", "container_image": "wp-labs/wp-monitor:v1.0.14-alpha"}, "log": {"iostream": "stdout"}}}, {"tenant_id": "tenant-acme", "occur_time": 1762329610200, "raw_id": "host.prod-app-07.order-service.1762329610200.918273", "seq": 918273, "ingest_time": 1762329610450, "schema_version": "2.0", "log_domain": "business", "deploy_mode": "host", "source_type": "file", "log_source": "/var/log/order-service/8082.log", "env": "prod", "cluster_name": "idc-sh-01", "namespace": "trade", "service_name": "order-service", "service_version": "2.14.3", "instance_id": "prod-app-07:order-service:8082", "host_name": "prod-app-07", "host_ip": "192.0.2.21", "severity": "error", "trace_id": "b95fa65daa2b484ca819e39f6739e9ab", "body": "2026-11-05 16:00:10.200 [b95fa65daa2b484ca819e39f6739e9ab] ERROR OrderPayService - Lock wait timeout exceeded for order ORD-20261105-8891", "extra": {"process": {"pid": 18422}, "business": {"entity_id": "ORD-20261105-8891", "entity_type": "order", "stage": "pay", "status": "FAILED", "error_code": "LOCK_TIMEOUT"}}}]}, "infra": {"cols": [{"n": 1, "name": "tenant_id", "type": "VARCHAR(128)", "required": true, "index": "Key", "desc": "租户 ID；平台自身固定 dayu-sec，禁止空白"}, {"n": 2, "name": "occur_time", "type": "DATETIME(3)", "required": true, "index": "Key", "desc": "日志发生时间 UTC，分区键"}, {"n": 3, "name": "raw_id", "type": "VARCHAR(128)", "required": true, "index": "Key", "desc": "追踪 ID，非去重键；双出 sdm_event_behavior 时可关联"}, {"n": 4, "name": "ingest_time", "type": "DATETIME(3)", "required": false, "index": "—", "desc": "进入平台时间 UTC"}, {"n": 5, "name": "schema_version", "type": "VARCHAR(32)", "required": true, "index": "—", "desc": "契约版本，现行 1.0"}, {"n": 6, "name": "component_category", "type": "VARCHAR(32)", "required": true, "index": "倒排", "desc": "database/cache/mq/gateway/search/storage/registry/other"}, {"n": 7, "name": "component_type", "type": "VARCHAR(64)", "required": true, "index": "倒排", "desc": "标准小写组件名：mysql/postgresql/doris/redis/kafka/nginx/apisix/elasticsearch 等"}, {"n": 8, "name": "component_role", "type": "VARCHAR(32)", "required": false, "index": "倒排", "desc": "组件角色：fe/be/primary/replica/master/data/broker/controller/sentinel/gateway/operator"}, {"n": 9, "name": "deploy_mode", "type": "VARCHAR(32)", "required": true, "index": "倒排", "desc": "k8s/docker/host/cloud_managed/unknown"}, {"n": 10, "name": "source_type", "type": "VARCHAR(32)", "required": true, "index": "—", "desc": "container_stdout/file/cloud_api/syslog/tcp/otlp"}, {"n": 11, "name": "env", "type": "VARCHAR(32)", "required": false, "index": "倒排", "desc": "部署环境（prod/staging/test/dev），与 app_log 同口径"}, {"n": 12, "name": "cluster_name", "type": "VARCHAR(255)", "required": false, "index": "倒排", "desc": "基础设施所在集群或资源池名，与 app_log 同口径"}, {"n": 13, "name": "namespace", "type": "VARCHAR(255)", "required": false, "index": "倒排", "desc": "逻辑命名空间或 K8s namespace"}, {"n": 14, "name": "service_name", "type": "VARCHAR(255)", "required": false, "index": "Bloom", "desc": "组件对外逻辑服务/站点/集群名（如 home-page、pg-ha-cluster、doris-prod）"}, {"n": 15, "name": "instance_id", "type": "VARCHAR(255)", "required": false, "index": "Bloom", "desc": "组件实例唯一标识（如 pg-ha-cluster-0、192.0.2.15:3306、RDS 实例 ID）"}, {"n": 16, "name": "host_name", "type": "VARCHAR(255)", "required": false, "index": "—", "desc": "宿主机/节点名（云托管可空）"}, {"n": 17, "name": "host_ip", "type": "VARCHAR(64)", "required": false, "index": "—", "desc": "宿主机/实例接入 IP"}, {"n": 18, "name": "log_kind", "type": "VARCHAR(32)", "required": true, "index": "倒排", "desc": "server_error/query_error/access/slow/runtime/ddl/audit/other"}, {"n": 19, "name": "severity", "type": "VARCHAR(16)", "required": false, "index": "倒排", "desc": "归一化日志级别：trace/debug/info/warn/error/fatal"}, {"n": 20, "name": "error_type", "type": "VARCHAR(64)", "required": false, "index": "倒排", "desc": "跨组件归一化异常类型（deadlock/oom/conn_exhausted/timeout 等）"}, {"n": 21, "name": "status_code", "type": "VARCHAR(64)", "required": false, "index": "倒排", "desc": "原始错误码/SQLSTATE/HTTP 状态码（如 23505、1062、200、404、502）"}, {"n": 22, "name": "operation", "type": "VARCHAR(64)", "required": false, "index": "倒排", "desc": "操作/命令类型（SELECT/CREATE TABLE/KEYS/PRODUCE/GET/POST）"}, {"n": 23, "name": "target_resource", "type": "VARCHAR(255)", "required": false, "index": "Bloom", "desc": "目标对象（DB=库/表、MQ=Topic、网关=已去 query 路由 Path、Cache=Key 前缀、ES=Index）"}, {"n": 24, "name": "duration_ms", "type": "DOUBLE", "required": false, "index": "—", "desc": "操作或请求耗时（毫秒）"}, {"n": 25, "name": "client_ip", "type": "VARCHAR(64)", "required": false, "index": "Bloom", "desc": "调用方 IP（DB 客户端 IP/网关对端 IP/Redis 客户端 IP）"}, {"n": 26, "name": "actor", "type": "VARCHAR(128)", "required": false, "index": "Bloom", "desc": "调用身份（DB 账号/MQ Consumer Group/Redis ACL 用户）"}, {"n": 27, "name": "trace_id", "type": "VARCHAR(128)", "required": false, "index": "Bloom", "desc": "链路追踪 ID（跨表联查 app_log）"}, {"n": 28, "name": "body", "type": "STRING", "required": false, "index": "NGRAM_BF", "desc": "原始日志正文/慢 SQL 片段/报错详情（单条上限 1 MiB）"}, {"n": 29, "name": "extra", "type": "VARIANT", "required": false, "index": "—", "desc": "固定嵌套 JSON 口袋：db/mq/cache/http/runtime"}], "ddl": "-- infra_log (v1.0)：基础组件日志（数据库、缓存、消息队列、网关、搜索引擎、存储、配置/注册中心）。\n-- 边界：覆盖组件运行错误、查询报错、慢操作、状态变更、高危运维审计与网关全量访问/错误日志；\n--       不含宿主机常规 OS 噪音；安全检测与合规行为仍走 sdm_event_behavior + raw_log。\n-- 与 app_log 同放 __RUNTIME_LOG_DB__（正式库 runtime_log）；DUPLICATE KEY 追加写入；统一使用 extra 口袋。\n-- 保留期由部署层 __DYNAMIC_PARTITION_START__ / __HISTORY_PARTITION_NUM__ 替换（默认 15 天）。\n-- 兼容性：部分早期 doris-4.1.0-rc 版本不支持 auto_analyze_policy，如遇 Unknown properties 可在建表时移除该属性。\n-- 草案，未进入 log-model/schema/prod-apply.manifest。\nCREATE TABLE IF NOT EXISTS __RUNTIME_LOG_DB__.infra_log (\n    `tenant_id`          VARCHAR(128) NOT NULL COMMENT '租户 ID；平台自身固定 dayu-sec，禁止空白',\n    `occur_time`         DATETIME(3)  NOT NULL COMMENT '日志发生时间 UTC，分区键',\n    `raw_id`             VARCHAR(128) NOT NULL COMMENT '追踪 ID，非去重键；双出 sdm_event_behavior 时可关联',\n    `ingest_time`        DATETIME(3)  NULL     COMMENT '进入平台时间 UTC',\n    `schema_version`     VARCHAR(32)  NOT NULL DEFAULT '1.0' COMMENT '契约版本，现行 1.0',\n    `component_category` VARCHAR(32)  NOT NULL COMMENT 'database/cache/mq/gateway/search/storage/registry/other',\n    `component_type`     VARCHAR(64)  NOT NULL COMMENT '标准小写组件名：mysql/postgresql/doris/redis/kafka/nginx/apisix/elasticsearch 等',\n    `component_role`     VARCHAR(32)  NULL     COMMENT '组件角色：fe/be/primary/replica/master/data/broker/controller/sentinel/gateway/operator',\n    `deploy_mode`        VARCHAR(32)  NOT NULL COMMENT 'k8s/docker/host/cloud_managed/unknown',\n    `source_type`        VARCHAR(32)  NOT NULL COMMENT 'container_stdout/file/cloud_api/syslog/tcp/otlp',\n    `env`                VARCHAR(32)  NULL     COMMENT '部署环境（prod/staging/test/dev），与 app_log 同口径',\n    `cluster_name`       VARCHAR(255) NULL     COMMENT '基础设施所在集群或资源池名，与 app_log 同口径',\n    `namespace`          VARCHAR(255) NULL     COMMENT '逻辑命名空间或 K8s namespace',\n    `service_name`       VARCHAR(255) NULL     COMMENT '组件对外逻辑服务/站点/集群名（如 home-page、pg-ha-cluster、doris-prod）',\n    `instance_id`        VARCHAR(255) NULL     COMMENT '组件实例唯一标识（如 pg-ha-cluster-0、192.0.2.15:3306、RDS 实例 ID）',\n    `host_name`          VARCHAR(255) NULL     COMMENT '宿主机/节点名（云托管可空）',\n    `host_ip`            VARCHAR(64)  NULL     COMMENT '宿主机/实例接入 IP',\n    `log_kind`           VARCHAR(32)  NOT NULL COMMENT 'server_error/query_error/access/slow/runtime/ddl/audit/other',\n    `severity`           VARCHAR(16)  NULL     COMMENT '归一化日志级别：trace/debug/info/warn/error/fatal',\n    `error_type`         VARCHAR(64)  NULL     COMMENT '跨组件归一化异常类型（deadlock/oom/conn_exhausted/timeout 等）',\n    `status_code`        VARCHAR(64)  NULL     COMMENT '原始错误码/SQLSTATE/HTTP 状态码（如 23505、1062、200、404、502）',\n    `operation`          VARCHAR(64)  NULL     COMMENT '操作/命令类型（SELECT/CREATE TABLE/KEYS/PRODUCE/GET/POST）',\n    `target_resource`    VARCHAR(255) NULL     COMMENT '目标对象（DB=库/表、MQ=Topic、网关=已去 query 路由 Path、Cache=Key 前缀、ES=Index）',\n    `duration_ms`        DOUBLE       NULL     COMMENT '操作或请求耗时（毫秒）',\n    `client_ip`          VARCHAR(64)  NULL     COMMENT '调用方 IP（DB 客户端 IP/网关对端 IP/Redis 客户端 IP）',\n    `actor`              VARCHAR(128) NULL     COMMENT '调用身份（DB 账号/MQ Consumer Group/Redis ACL 用户）',\n    `trace_id`           VARCHAR(128) NULL     COMMENT '链路追踪 ID（跨表联查 app_log）',\n    `body`               STRING       NULL     COMMENT '原始日志正文/慢 SQL 片段/报错详情（单条上限 1 MiB）',\n    `extra`              VARIANT      NULL     COMMENT '固定嵌套 JSON 口袋：db/mq/cache/http/runtime',\n    INDEX `idx_component_category` (`component_category`) USING INVERTED COMMENT '组件大类过滤',\n    INDEX `idx_component_type`     (`component_type`)     USING INVERTED COMMENT '组件类型过滤',\n    INDEX `idx_component_role`     (`component_role`)     USING INVERTED COMMENT '组件角色过滤',\n    INDEX `idx_deploy_mode`        (`deploy_mode`)        USING INVERTED COMMENT '部署形态过滤',\n    INDEX `idx_env`                (`env`)                USING INVERTED COMMENT '环境过滤',\n    INDEX `idx_cluster_name`       (`cluster_name`)       USING INVERTED COMMENT '集群过滤',\n    INDEX `idx_namespace`          (`namespace`)          USING INVERTED COMMENT '命名空间过滤',\n    INDEX `idx_log_kind`           (`log_kind`)           USING INVERTED COMMENT '日志性质过滤',\n    INDEX `idx_severity`           (`severity`)           USING INVERTED COMMENT '日志级别过滤',\n    INDEX `idx_error_type`         (`error_type`)         USING INVERTED COMMENT '归一化异常类型过滤',\n    INDEX `idx_status_code`        (`status_code`)        USING INVERTED COMMENT '错误码/状态码过滤',\n    INDEX `idx_operation`          (`operation`)          USING INVERTED COMMENT '操作类型过滤',\n    INDEX `idx_body_ngram`         (`body`)               USING NGRAM_BF PROPERTIES (\"gram_size\" = \"3\", \"bf_size\" = \"1024\") COMMENT '正文 LIKE 子串跳数索引'\n)\nDUPLICATE KEY(`tenant_id`, `occur_time`, `raw_id`)\nPARTITION BY RANGE(`occur_time`) ()\nDISTRIBUTED BY HASH(`tenant_id`, `raw_id`) BUCKETS 16\nPROPERTIES (\n    \"replication_num\" = \"1\",\n    \"compression\" = \"ZSTD\",\n    \"storage_format\" = \"V3\",\n    \"inverted_index_storage_format\" = \"V3\",\n    \"bloom_filter_columns\" = \"service_name,instance_id,target_resource,client_ip,actor,trace_id\",\n    \"dynamic_partition.enable\" = \"true\",\n    \"dynamic_partition.time_unit\" = \"DAY\",\n    \"dynamic_partition.time_zone\" = \"Etc/UTC\",\n    \"dynamic_partition.start\" = \"__DYNAMIC_PARTITION_START__\",\n    \"dynamic_partition.end\" = \"3\",\n    \"dynamic_partition.prefix\" = \"p\",\n    \"dynamic_partition.buckets\" = \"16\",\n    \"dynamic_partition.create_history_partition\" = \"true\",\n    \"dynamic_partition.history_partition_num\" = \"__HISTORY_PARTITION_NUM__\",\n    \"light_schema_change\" = \"true\",\n    \"auto_analyze_policy\" = \"disable\"\n);", "samples": [{"tenant_id": "dayu-sec", "occur_time": 1762329650120, "raw_id": "file.postgres.pg-ha-cluster-0.1762329650120.a1b2c3", "ingest_time": 1762329650300, "schema_version": "1.0", "component_category": "database", "component_type": "postgresql", "component_role": "primary", "deploy_mode": "k8s", "source_type": "file", "env": "prod", "cluster_name": "prod-k8s-01", "namespace": "default", "service_name": "pg-ha-cluster", "instance_id": "pg-ha-cluster-0", "host_name": "k8s-node-01", "host_ip": "192.0.2.10", "log_kind": "slow", "severity": "warn", "error_type": null, "status_code": "00000", "operation": "SELECT", "target_resource": "acme_portal", "duration_ms": 2345.6, "client_ip": "198.51.100.28", "actor": "portal_app", "trace_id": null, "body": "duration: 2345.600 ms  statement: SELECT * FROM t_audit_log WHERE tenant_id = 'dayu-sec' ORDER BY created_at DESC LIMIT 500", "extra": {"db": {"database": "acme_portal", "application_name": "acme-portal", "backend_type": "client backend", "sqlstate": "00000"}, "runtime": {"log": {"file": {"name": "/var/log/postgresql/postgresql-2026-11-05.csv"}}}}}, {"tenant_id": "dayu-sec", "occur_time": 1762329700500, "raw_id": "k8s.default.web-home-page-6797744d88-v4gwq.1762329700500", "ingest_time": 1762329700650, "schema_version": "1.0", "component_category": "gateway", "component_type": "nginx", "component_role": "gateway", "deploy_mode": "k8s", "source_type": "container_stdout", "env": "prod", "cluster_name": "prod-k8s-01", "namespace": "default", "service_name": "home-page", "instance_id": "web-home-page-6797744d88-v4gwq/home-page", "host_name": "k8s-node-01", "host_ip": "192.0.2.10", "log_kind": "access", "severity": "info", "error_type": null, "status_code": "200", "operation": "GET", "target_resource": "/", "duration_ms": null, "client_ip": "192.0.2.11", "actor": null, "trace_id": null, "body": "192.0.2.11 - - [05/Nov/2026:16:01:40 +0800] \"GET / HTTP/1.1\" 200 15633 \"-\" \"Mozilla/5.0\" \"203.0.113.42\"", "extra": {"http": {"protocol": "HTTP/1.1", "time_local": "[05/Nov/2026:16:01:40 +0800]", "bytes": 15633, "referer": "-", "user_agent": "Mozilla/5.0", "x_forwarded_for": "203.0.113.42"}, "runtime": {"k8s": {"pod_name": "web-home-page-6797744d88-v4gwq", "container_name": "home-page"}, "log": {"iostream": "stdout"}}}}]}, "sharedCols": 18, "enums": [{"field": "log_domain", "scope": "app_log（必填）", "desc": "日志归属域", "values": ["business", "platform", "generic"]}, {"field": "deploy_mode (app_log)", "scope": "app_log（必填）", "desc": "应用部署形态", "values": ["k8s", "docker", "host", "serverless", "unknown"]}, {"field": "deploy_mode (infra_log)", "scope": "infra_log（必填）", "desc": "组件部署形态（含云托管）", "values": ["k8s", "docker", "host", "cloud_managed", "unknown"]}, {"field": "source_type (app_log)", "scope": "app_log（必填）", "desc": "应用采集通道", "values": ["container_stdout", "file", "systemd", "syslog", "tcp", "http", "otlp"]}, {"field": "source_type (infra_log)", "scope": "infra_log（必填）", "desc": "组件采集通道", "values": ["container_stdout", "file", "cloud_api", "syslog", "tcp", "otlp"]}, {"field": "component_category", "scope": "infra_log（必填）", "desc": "基础组件大类", "values": ["database", "cache", "mq", "gateway", "search", "storage", "registry", "other"]}, {"field": "log_kind", "scope": "infra_log（必填）", "desc": "组件日志性质（区分组件故障与查询报错）", "values": ["server_error", "query_error", "access", "slow", "runtime", "ddl", "audit", "other"]}, {"field": "severity", "scope": "两表共享（可空）", "desc": "归一化日志级别", "values": ["trace", "debug", "info", "warn", "error", "fatal"]}], "extraSlots": [{"table": "app_log", "slot": "extra.k8s.*", "title": "Kubernetes 容器细节", "scene": "deploy_mode = k8s", "fields": [{"key": "pod_name", "type": "string", "desc": "Pod 名称（与 instance_id 区分，保留原始 Pod 名）"}, {"key": "pod_uid", "type": "string", "desc": "Pod UID，用于区分同名重建实例"}, {"key": "container_name", "type": "string", "desc": "容器名称"}, {"key": "container_id", "type": "string", "desc": "64 位容器 ID"}, {"key": "container_image", "type": "string", "desc": "完整镜像地址与 tag"}, {"key": "pod_ip", "type": "string", "desc": "Pod IP（采集端具备时写入）"}]}, {"table": "app_log", "slot": "extra.docker.*", "title": "Docker 容器细节", "scene": "deploy_mode = docker", "fields": [{"key": "container_name", "type": "string", "desc": "Docker 容器名"}, {"key": "container_id", "type": "string", "desc": "容器 ID"}, {"key": "container_image", "type": "string", "desc": "镜像名称与 tag"}]}, {"table": "app_log", "slot": "extra.log.*", "title": "日志流与截断元数据", "scene": "所有 app_log 通用", "fields": [{"key": "iostream", "type": "string", "desc": "容器输出流：stdout / stderr（不用于猜测 severity）"}, {"key": "logger", "type": "string", "desc": "应用 Logger / 类名（如 com.example.OrderService）"}, {"key": "thread", "type": "string", "desc": "线程名或协程标识"}, {"key": "truncated", "type": "boolean", "desc": "单条超过 1 MiB 触发截断时置 true"}, {"key": "original_length", "type": "integer", "desc": "截断前原始字节数"}]}, {"table": "app_log", "slot": "extra.process.*", "title": "非容器进程与 systemd 细节", "scene": "deploy_mode = host", "fields": [{"key": "pid", "type": "integer", "desc": "操作系统进程 PID"}, {"key": "executable", "type": "string", "desc": "进程可执行文件路径"}, {"key": "systemd_unit", "type": "string", "desc": "systemd 托管服务的 unit 名（如 order-api.service）"}]}, {"table": "app_log", "slot": "extra.trace.*", "title": "链路与请求补充", "scene": "微服务 / Web 应用", "fields": [{"key": "span_id", "type": "string", "desc": "当前 Span ID"}, {"key": "request_id", "type": "string", "desc": "应用原始请求 ID（与 W3C trace_id 区分留证）"}]}, {"table": "app_log", "slot": "extra.business.*", "title": "业务单据语义槽", "scene": "log_domain = business（业务旅程与错误码）", "fields": [{"key": "entity_id", "type": "string", "desc": "业务单据主键（订单号、工单号、审批单号等）"}, {"key": "entity_type", "type": "string", "desc": "单据类型（如 order / ticket / approval）"}, {"key": "stage", "type": "string", "desc": "业务履约阶段（如 created / paid / approved）"}, {"key": "status", "type": "string", "desc": "阶段执行状态（SUCCESS / FAILED）"}, {"key": "error_code", "type": "string", "desc": "稳定业务错误码（如 LOCK_TIMEOUT / INSUFFICIENT_STOCK）"}]}, {"table": "infra_log", "slot": "extra.db.*", "title": "数据库细节", "scene": "component_category = database（MySQL / PostgreSQL / Doris / Oracle）", "fields": [{"key": "database", "type": "string", "desc": "目标数据库名"}, {"key": "table", "type": "string", "desc": "目标表名（可解析时填）"}, {"key": "user", "type": "string", "desc": "数据库账号（与 actor 对齐留证）"}, {"key": "application_name", "type": "string", "desc": "客户端声明的应用名（如 PG application_name）"}, {"key": "backend_type", "type": "string", "desc": "数据库后台进程类型（如 client backend / autovacuum）"}, {"key": "sqlstate", "type": "string", "desc": "标准 5 位 SQLSTATE（如 23505 / 40P01 / 00000）"}, {"key": "lock_time_ms", "type": "number", "desc": "锁等待耗时（毫秒）"}, {"key": "rows_examined", "type": "integer", "desc": "扫描行数（慢查询优化关键指标）"}, {"key": "rows_sent", "type": "integer", "desc": "返回行数"}]}, {"table": "infra_log", "slot": "extra.http.*", "title": "网关与代理 HTTP 细节", "scene": "component_category = gateway（Nginx / APISIX / Envoy）", "fields": [{"key": "protocol", "type": "string", "desc": "HTTP 协议版本（如 HTTP/1.1 / HTTP/2）"}, {"key": "time_local", "type": "string", "desc": "日志原始时间串（仅留证，排序用 occur_time）"}, {"key": "bytes", "type": "integer", "desc": "响应体字节数"}, {"key": "referer", "type": "string", "desc": "来源 Referer 原文"}, {"key": "user_agent", "type": "string", "desc": "客户端 User-Agent 原文"}, {"key": "x_forwarded_for", "type": "string", "desc": "代理链路 X-Forwarded-For 原文（仅留证）"}, {"key": "upstream", "type": "string", "desc": "后端上游节点地址（如 198.51.100.4:8080）"}, {"key": "upstream_status", "type": "string", "desc": "上游返回状态码"}, {"key": "upstream_latency_ms", "type": "number", "desc": "上游响应耗时（毫秒）"}]}, {"table": "infra_log", "slot": "extra.mq.*", "title": "消息队列细节", "scene": "component_category = mq（Kafka / RabbitMQ / RocketMQ）", "fields": [{"key": "topic", "type": "string", "desc": "Topic 或 Exchange / Queue 名称"}, {"key": "partition", "type": "integer", "desc": "分区编号"}, {"key": "offset", "type": "integer", "desc": "消息偏移量"}, {"key": "consumer_group", "type": "string", "desc": "消费组名"}, {"key": "broker_id", "type": "string", "desc": "Broker 节点 ID"}]}, {"table": "infra_log", "slot": "extra.cache.*", "title": "缓存组件细节", "scene": "component_category = cache（Redis / Memcached / Valkey）", "fields": [{"key": "db_index", "type": "integer", "desc": "逻辑库编号（如 Redis DB 0..15）"}, {"key": "key_prefix", "type": "string", "desc": "脱敏后的 Key 前缀（避免高基数完整 Key）"}, {"key": "command", "type": "string", "desc": "完整命令名或参数摘要（如 HGETALL / KEYS）"}]}, {"table": "infra_log", "slot": "extra.runtime.*", "title": "组件底层部署细节", "scene": "所有 infra_log 通用", "fields": [{"key": "k8s.*", "type": "object", "desc": "K8s 部署时的 pod_name / pod_uid / container_name / container_image"}, {"key": "docker.*", "type": "object", "desc": "Docker 部署时的 container_name / container_id / container_image"}, {"key": "cloud.*", "type": "object", "desc": "云托管实例信息（region / provider / instance_arn）"}, {"key": "log.file.name", "type": "string", "desc": "来源日志文件路径（如 /var/log/postgresql/*.csv）"}, {"key": "log.iostream", "type": "string", "desc": "容器流：stdout / stderr"}]}]};
+const RT_DATA = {"table": {"cols": [{"n": 1, "name": "tenant_id", "type": "VARCHAR(128)", "required": true, "index": "Key", "desc": "租户 ID；平台自身固定 dayu-sec，禁止空白"}, {"n": 2, "name": "occur_time", "type": "DATETIME(3)", "required": true, "index": "Key", "desc": "日志发生时间 UTC，分区键"}, {"n": 3, "name": "raw_id", "type": "VARCHAR(128)", "required": true, "index": "Key", "desc": "追踪 ID，非去重键，非 SDM event_id"}, {"n": 4, "name": "seq", "type": "BIGINT", "required": false, "index": "—", "desc": "同毫秒保序键（Agent 单调序号或文件偏移）"}, {"n": 5, "name": "ingest_time", "type": "DATETIME(3)", "required": false, "index": "—", "desc": "进入平台时间 UTC"}, {"n": 6, "name": "schema_version", "type": "VARCHAR(32)", "required": true, "index": "—", "desc": "契约版本，现行 2.0"}, {"n": 7, "name": "log_domain", "type": "VARCHAR(32)", "required": true, "index": "倒排", "desc": "business/platform/infra/generic"}, {"n": 8, "name": "component_category", "type": "VARCHAR(32)", "required": false, "index": "倒排", "desc": "基础组件大类（仅 log_domain=infra 填）：database/cache/mq/gateway/search/storage/registry/other"}, {"n": 9, "name": "component_type", "type": "VARCHAR(64)", "required": false, "index": "倒排", "desc": "具体组件标准小写名（仅 log_domain=infra 填）：mysql/postgresql/doris/redis/kafka/nginx/apisix 等"}, {"n": 10, "name": "deploy_mode", "type": "VARCHAR(32)", "required": true, "index": "倒排", "desc": "k8s/docker/host/serverless/cloud_managed/unknown"}, {"n": 11, "name": "source_type", "type": "VARCHAR(32)", "required": true, "index": "—", "desc": "container_stdout/file/systemd/cloud_api/syslog/tcp/http/otlp"}, {"n": 12, "name": "log_source", "type": "VARCHAR(255)", "required": false, "index": "Bloom", "desc": "采集源标识（日志文件路径/systemd unit/统一收集 tag）"}, {"n": 13, "name": "env", "type": "VARCHAR(32)", "required": false, "index": "倒排", "desc": "部署环境（prod/staging/test/dev）"}, {"n": 14, "name": "cluster_name", "type": "VARCHAR(255)", "required": false, "index": "倒排", "desc": "基础设施所在集群或资源池名"}, {"n": 15, "name": "namespace", "type": "VARCHAR(255)", "required": false, "index": "倒排", "desc": "逻辑分组或 K8s namespace"}, {"n": 16, "name": "service_name", "type": "VARCHAR(255)", "required": false, "index": "Bloom", "desc": "逻辑服务/应用/组件对外名；禁止写入 unknown"}, {"n": 17, "name": "service_version", "type": "VARCHAR(64)", "required": false, "index": "倒排", "desc": "应用版本号或容器镜像 tag"}, {"n": 18, "name": "instance_id", "type": "VARCHAR(255)", "required": false, "index": "Bloom", "desc": "部署无关实例唯一标识（前后文追溯锚点）"}, {"n": 19, "name": "host_name", "type": "VARCHAR(255)", "required": false, "index": "—", "desc": "宿主机/节点名"}, {"n": 20, "name": "host_ip", "type": "VARCHAR(64)", "required": false, "index": "—", "desc": "宿主机/节点 IP"}, {"n": 21, "name": "severity", "type": "VARCHAR(16)", "required": false, "index": "倒排", "desc": "归一化日志级别：trace/debug/info/warn/error/fatal"}, {"n": 22, "name": "trace_id", "type": "VARCHAR(128)", "required": false, "index": "Bloom", "desc": "W3C trace_id，缺失时回落 request_id/correlation_id"}, {"n": 23, "name": "body", "type": "STRING", "required": false, "index": "NGRAM_BF", "desc": "唯一正文（多行堆栈已拼接，单条上限 1 MiB）"}, {"n": 24, "name": "extra", "type": "VARIANT", "required": false, "index": "—", "desc": "固定嵌套 JSON 口袋：k8s/docker/log/process/trace/business/http/db/mq/cache"}], "ddl": "-- log_record (v2.0)：统一运行日志单表（24 列）。\n-- 覆盖业务应用（business）、平台自身应用（platform）、基础软件组件（infra）与统一收集通用日志（generic）。\n-- 归属 __RUNTIME_LOG_DB__（正式库 runtime_log）；DUPLICATE KEY 追加写入。\n-- 正文检索：NGRAM_BF（per-block bloom 跳数索引）+ LIKE 子串匹配（≥3 字符）。\n-- 保留期由部署层 __DYNAMIC_PARTITION_START__ / __HISTORY_PARTITION_NUM__ 替换（默认 30 天）。\n-- 兼容性：部分早期 doris-4.1.0-rc 版本不支持 auto_analyze_policy，如遇 Unknown properties 可在建表时移除该属性。\nCREATE TABLE IF NOT EXISTS __RUNTIME_LOG_DB__.log_record (\n    `tenant_id`          VARCHAR(128) NOT NULL COMMENT '租户 ID；平台自身固定 dayu-sec，禁止空白',\n    `occur_time`         DATETIME(3)  NOT NULL COMMENT '日志发生时间 UTC，分区键',\n    `raw_id`             VARCHAR(128) NOT NULL COMMENT '追踪 ID，非去重键，非 SDM event_id',\n    `seq`                BIGINT       NULL     COMMENT '同毫秒保序键（Agent 单调序号或文件偏移）',\n    `ingest_time`        DATETIME(3)  NULL     COMMENT '进入平台时间 UTC',\n    `schema_version`     VARCHAR(32)  NOT NULL DEFAULT '2.0' COMMENT '契约版本，现行 2.0',\n    `log_domain`         VARCHAR(32)  NOT NULL COMMENT 'business/platform/infra/generic',\n    `component_category` VARCHAR(32)  NULL     COMMENT '基础组件大类（仅 log_domain=infra 填）：database/cache/mq/gateway/search/storage/registry/other',\n    `component_type`     VARCHAR(64)  NULL     COMMENT '具体组件标准小写名（仅 log_domain=infra 填）：mysql/postgresql/doris/redis/kafka/nginx/apisix 等',\n    `deploy_mode`        VARCHAR(32)  NOT NULL COMMENT 'k8s/docker/host/serverless/cloud_managed/unknown',\n    `source_type`        VARCHAR(32)  NOT NULL COMMENT 'container_stdout/file/systemd/cloud_api/syslog/tcp/http/otlp',\n    `log_source`         VARCHAR(255) NULL     COMMENT '采集源标识（日志文件路径/systemd unit/统一收集 tag）',\n    `env`                VARCHAR(32)  NULL     COMMENT '部署环境（prod/staging/test/dev）',\n    `cluster_name`       VARCHAR(255) NULL     COMMENT '基础设施所在集群或资源池名',\n    `namespace`          VARCHAR(255) NULL     COMMENT '逻辑分组或 K8s namespace',\n    `service_name`       VARCHAR(255) NULL     COMMENT '逻辑服务/应用/组件对外名；禁止写入 unknown',\n    `service_version`    VARCHAR(64)  NULL     COMMENT '应用版本号或容器镜像 tag',\n    `instance_id`        VARCHAR(255) NULL     COMMENT '部署无关实例唯一标识（前后文追溯锚点）',\n    `host_name`          VARCHAR(255) NULL     COMMENT '宿主机/节点名',\n    `host_ip`            VARCHAR(64)  NULL     COMMENT '宿主机/节点 IP',\n    `severity`           VARCHAR(16)  NULL     COMMENT '归一化日志级别：trace/debug/info/warn/error/fatal',\n    `trace_id`           VARCHAR(128) NULL     COMMENT 'W3C trace_id，缺失时回落 request_id/correlation_id',\n    `body`               STRING       NULL     COMMENT '唯一正文（多行堆栈已拼接，单条上限 1 MiB）',\n    `extra`              VARIANT      NULL     COMMENT '固定嵌套 JSON 口袋：k8s/docker/log/process/trace/business/http/db/mq/cache',\n    INDEX `idx_log_domain`         (`log_domain`)         USING INVERTED COMMENT '归属域过滤',\n    INDEX `idx_component_category` (`component_category`) USING INVERTED COMMENT '基础组件大类过滤',\n    INDEX `idx_component_type`     (`component_type`)     USING INVERTED COMMENT '基础组件名过滤',\n    INDEX `idx_deploy_mode`        (`deploy_mode`)        USING INVERTED COMMENT '部署形态过滤',\n    INDEX `idx_env`                (`env`)                USING INVERTED COMMENT '环境过滤',\n    INDEX `idx_cluster_name`       (`cluster_name`)       USING INVERTED COMMENT '集群过滤',\n    INDEX `idx_namespace`          (`namespace`)          USING INVERTED COMMENT '命名空间/分组过滤',\n    INDEX `idx_service_version`    (`service_version`)    USING INVERTED COMMENT '版本灰度过滤',\n    INDEX `idx_severity`           (`severity`)           USING INVERTED COMMENT '日志级别过滤',\n    INDEX `idx_body_ngram`         (`body`)               USING NGRAM_BF PROPERTIES (\"gram_size\" = \"3\", \"bf_size\" = \"1024\") COMMENT '正文 LIKE 子串跳数索引'\n)\nDUPLICATE KEY(`tenant_id`, `occur_time`, `raw_id`)\nPARTITION BY RANGE(`occur_time`) ()\nDISTRIBUTED BY HASH(`tenant_id`, `raw_id`) BUCKETS 16\nPROPERTIES (\n    \"replication_num\" = \"1\",\n    \"compression\" = \"ZSTD\",\n    \"storage_format\" = \"V3\",\n    \"inverted_index_storage_format\" = \"V3\",\n    \"bloom_filter_columns\" = \"service_name,instance_id,log_source,trace_id\",\n    \"dynamic_partition.enable\" = \"true\",\n    \"dynamic_partition.time_unit\" = \"DAY\",\n    \"dynamic_partition.time_zone\" = \"Etc/UTC\",\n    \"dynamic_partition.start\" = \"__DYNAMIC_PARTITION_START__\",\n    \"dynamic_partition.end\" = \"3\",\n    \"dynamic_partition.prefix\" = \"p\",\n    \"dynamic_partition.buckets\" = \"16\",\n    \"dynamic_partition.create_history_partition\" = \"true\",\n    \"dynamic_partition.history_partition_num\" = \"__HISTORY_PARTITION_NUM__\",\n    \"light_schema_change\" = \"true\",\n    \"auto_analyze_policy\" = \"disable\"\n);", "samples": [{"tenant_id": "tenant-acme", "occur_time": 1762329600123, "raw_id": "k8s.prod-k8s-01.order-api-7f9c8b-x9k2p.1762329600123", "seq": 1048576, "ingest_time": 1762329600456, "schema_version": "2.0", "log_domain": "business", "component_category": null, "component_type": null, "deploy_mode": "k8s", "source_type": "container_stdout", "log_source": "/var/log/pods/biz-order_order-api-7f9c8b-x9k2p_11111111/order-api/0.log", "env": "prod", "cluster_name": "prod-k8s-01", "namespace": "biz-order", "service_name": "order-api", "service_version": "v2.4.1", "instance_id": "order-api-7f9c8b-x9k2p", "host_name": "k8s-node-01", "host_ip": "192.0.2.10", "severity": "error", "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736", "body": "2026-11-05 16:00:00.123 ERROR OrderPayService - upstream timeout calling payment-svc after 3000ms", "extra": {"k8s": {"pod_name": "order-api-7f9c8b-x9k2p", "pod_uid": "11111111-2222-3333-4444-555555555555", "container_name": "order-api", "container_image": "registry.example.invalid/biz/order-api:v2.4.1"}, "log": {"iostream": "stderr"}, "business": {"entity_id": "ORD-20261105-8891", "entity_type": "order", "stage": "pay", "status": "FAILED", "error_code": "UPSTREAM_TIMEOUT"}}}, {"tenant_id": "tenant-acme", "occur_time": 1762329610200, "raw_id": "host.prod-app-07.order-worker.1762329610200.918273", "seq": 918273, "ingest_time": 1762329610450, "schema_version": "2.0", "log_domain": "business", "component_category": null, "component_type": null, "deploy_mode": "host", "source_type": "file", "log_source": "/var/log/order-worker/app.log", "env": "prod", "cluster_name": "idc-sh-01", "namespace": "trade", "service_name": "order-worker", "service_version": "2.14.3", "instance_id": "prod-app-07:order-worker:8082", "host_name": "prod-app-07", "host_ip": "192.0.2.21", "severity": "warn", "trace_id": "b95fa65daa2b484ca819e39f6739e9ab", "body": "2026-11-05 16:00:10.200 WARN RetryHandler - lock wait retry attempt=2 order=ORD-20261105-8891", "extra": {"process": {"pid": 18422, "systemd_unit": "order-worker.service"}}}, {"tenant_id": "dayu-sec", "occur_time": 1762329700500, "raw_id": "k8s.default.apisix-5f9b67f95f-jc5qr.1762329700500", "seq": 2193640065, "ingest_time": 1762329700650, "schema_version": "2.0", "log_domain": "infra", "component_category": "gateway", "component_type": "apisix", "deploy_mode": "k8s", "source_type": "container_stdout", "log_source": "/var/log/pods/default_apisix-5f9b67f95f-jc5qr_6fa954c4/apisix/0.log", "env": "prod", "cluster_name": "prod-k8s-01", "namespace": "default", "service_name": "apisix", "service_version": null, "instance_id": "apisix-5f9b67f95f-jc5qr", "host_name": "k8s-node-01", "host_ip": "192.0.2.10", "severity": "info", "trace_id": null, "body": "198.51.100.28 - - [05/Nov/2026:16:01:40 +0800] api.example.invalid \"GET /api/v1/orders HTTP/1.1\" 200 7522 0.069 \"-\" \"Mozilla/5.0\" 192.0.2.50:8080 200 0.043 \"-\"", "extra": {"k8s": {"pod_name": "apisix-5f9b67f95f-jc5qr", "container_name": "apisix"}, "log": {"iostream": "stdout"}, "http": {"method": "GET", "path": "/api/v1/orders", "status": 200, "bytes": 7522, "protocol": "HTTP/1.1", "client_ip": "198.51.100.28", "host": "api.example.invalid", "request_time": "0.069", "upstream": "192.0.2.50:8080", "upstream_status": "200", "upstream_response_time": "0.043", "user_agent": "Mozilla/5.0"}}}, {"tenant_id": "dayu-sec", "occur_time": 1762329712300, "raw_id": "k8s.default.pg-ha-cluster-0.1762329712300", "seq": null, "ingest_time": 1762329712510, "schema_version": "2.0", "log_domain": "infra", "component_category": "database", "component_type": "postgresql", "deploy_mode": "k8s", "source_type": "container_stdout", "log_source": "/var/log/pods/default_pg-ha-cluster-0_8c6a05de/postgres/0.log", "env": "prod", "cluster_name": "prod-k8s-01", "namespace": "default", "service_name": "pg-ha-cluster", "service_version": "16.4", "instance_id": "pg-ha-cluster-0", "host_name": "k8s-node-02", "host_ip": "192.0.2.12", "severity": "warn", "trace_id": null, "body": "duration: 2345.600 ms  statement: SELECT * FROM t_audit_log WHERE tenant_id = 'dayu-sec' ORDER BY created_at DESC LIMIT 500", "extra": {"k8s": {"pod_name": "pg-ha-cluster-0", "container_name": "postgres"}, "log": {"iostream": "stdout"}, "db": {"log_kind": "slow", "database": "acme_portal", "user": "portal_app", "sqlstate": "00000", "duration_ms": 2345.6, "client_ip": "198.51.100.28"}}}]}, "enums": [{"field": "log_domain", "scope": "必填", "desc": "日志归属域（区分业务/平台/基础组件/通用）", "values": ["business", "platform", "infra", "generic"]}, {"field": "component_category", "scope": "log_domain = infra 时必填", "desc": "基础组件大类", "values": ["database", "cache", "mq", "gateway", "search", "storage", "registry", "other"]}, {"field": "deploy_mode", "scope": "必填", "desc": "部署形态（覆盖容器、物理机与云托管）", "values": ["k8s", "docker", "host", "serverless", "cloud_managed", "unknown"]}, {"field": "source_type", "scope": "必填", "desc": "采集通道类型", "values": ["container_stdout", "file", "systemd", "cloud_api", "syslog", "tcp", "http", "otlp"]}, {"field": "severity", "scope": "可空", "desc": "归一化日志级别", "values": ["trace", "debug", "info", "warn", "error", "fatal"]}], "extraSlots": [{"group": "app", "slot": "extra.k8s.*", "title": "Kubernetes 容器细节", "scene": "deploy_mode = k8s", "fields": [{"key": "pod_name", "type": "string", "desc": "Pod 名称（与 instance_id 区分，保留原始 Pod 名）"}, {"key": "pod_uid", "type": "string", "desc": "Pod UID，用于区分同名重建实例"}, {"key": "container_name", "type": "string", "desc": "容器名称"}, {"key": "container_id", "type": "string", "desc": "64 位容器 ID"}, {"key": "container_image", "type": "string", "desc": "完整镜像地址与 tag"}, {"key": "pod_ip", "type": "string", "desc": "Pod IP（采集端具备时写入）"}]}, {"group": "app", "slot": "extra.docker.*", "title": "Docker 容器细节", "scene": "deploy_mode = docker", "fields": [{"key": "container_name", "type": "string", "desc": "Docker 容器名"}, {"key": "container_id", "type": "string", "desc": "容器 ID"}, {"key": "container_image", "type": "string", "desc": "镜像名称与 tag"}]}, {"group": "app", "slot": "extra.log.*", "title": "日志流与截断元数据", "scene": "全量运行日志通用", "fields": [{"key": "iostream", "type": "string", "desc": "容器输出流：stdout / stderr（不用于猜测 severity）"}, {"key": "file.name", "type": "string", "desc": "来源日志文件路径"}, {"key": "logger", "type": "string", "desc": "应用 Logger / 类名（如 com.example.OrderService）"}, {"key": "thread", "type": "string", "desc": "线程名或协程标识"}, {"key": "truncated", "type": "boolean", "desc": "单条超过 1 MiB 触发截断时置 true"}]}, {"group": "app", "slot": "extra.process.*", "title": "非容器进程与 systemd 细节", "scene": "deploy_mode = host", "fields": [{"key": "pid", "type": "integer", "desc": "操作系统进程 PID"}, {"key": "executable", "type": "string", "desc": "进程可执行文件路径"}, {"key": "systemd_unit", "type": "string", "desc": "systemd 托管服务的 unit 名（如 order-api.service）"}]}, {"group": "app", "slot": "extra.trace.*", "title": "链路与请求补充", "scene": "微服务 / Web 应用", "fields": [{"key": "span_id", "type": "string", "desc": "当前 Span ID"}, {"key": "request_id", "type": "string", "desc": "应用原始请求 ID（与 W3C trace_id 区分留证）"}]}, {"group": "app", "slot": "extra.business.*", "title": "业务单据语义槽", "scene": "log_domain = business（业务旅程与错误码）", "fields": [{"key": "entity_id", "type": "string", "desc": "业务单据主键（订单号、工单号、审批单号等）"}, {"key": "entity_type", "type": "string", "desc": "单据类型（如 order / ticket / approval）"}, {"key": "stage", "type": "string", "desc": "业务履约阶段（如 created / paid / approved）"}, {"key": "status", "type": "string", "desc": "阶段执行状态（SUCCESS / FAILED）"}, {"key": "error_code", "type": "string", "desc": "稳定业务错误码（如 LOCK_TIMEOUT / INSUFFICIENT_STOCK）"}]}, {"group": "infra", "slot": "extra.http.*", "title": "网关与代理 HTTP 细节", "scene": "component_category = gateway（Nginx / APISIX / Envoy）", "fields": [{"key": "method", "type": "string", "desc": "HTTP 方法（GET / POST / PUT / DELETE）"}, {"key": "path", "type": "string", "desc": "已去除 query 的请求路由 Path"}, {"key": "status", "type": "integer", "desc": "HTTP 状态码（200 / 404 / 502 / 504）"}, {"key": "bytes", "type": "integer", "desc": "响应体字节数"}, {"key": "client_ip", "type": "string", "desc": "客户端来源 IP"}, {"key": "protocol", "type": "string", "desc": "HTTP 协议版本（HTTP/1.1 / HTTP/2）"}, {"key": "host", "type": "string", "desc": "请求目标 Host"}, {"key": "request_time", "type": "string", "desc": "网关总耗时"}, {"key": "upstream", "type": "string", "desc": "后端上游节点地址"}, {"key": "upstream_status", "type": "string", "desc": "上游返回状态码"}, {"key": "upstream_response_time", "type": "string", "desc": "上游响应耗时"}, {"key": "referer", "type": "string", "desc": "来源 Referer 原文"}, {"key": "user_agent", "type": "string", "desc": "客户端 User-Agent 原文"}, {"key": "x_forwarded_for", "type": "string", "desc": "代理链路 X-Forwarded-For 原文"}]}, {"group": "infra", "slot": "extra.db.*", "title": "数据库细节", "scene": "component_category = database（MySQL / PostgreSQL / Doris / Oracle）", "fields": [{"key": "log_kind", "type": "string", "desc": "日志性质（server_error / query_error / slow / runtime / ddl）"}, {"key": "database", "type": "string", "desc": "目标数据库名"}, {"key": "table", "type": "string", "desc": "目标表名（可解析时填）"}, {"key": "user", "type": "string", "desc": "数据库账号"}, {"key": "client_ip", "type": "string", "desc": "调用方 IP"}, {"key": "sqlstate", "type": "string", "desc": "标准 5 位 SQLSTATE（如 23505 / 40P01 / 00000）"}, {"key": "duration_ms", "type": "number", "desc": "SQL 执行耗时（毫秒）"}, {"key": "lock_time_ms", "type": "number", "desc": "锁等待耗时（毫秒）"}, {"key": "rows_examined", "type": "integer", "desc": "扫描行数"}, {"key": "rows_sent", "type": "integer", "desc": "返回行数"}]}, {"group": "infra", "slot": "extra.mq.*", "title": "消息队列细节", "scene": "component_category = mq（Kafka / RabbitMQ / RocketMQ）", "fields": [{"key": "topic", "type": "string", "desc": "Topic 或 Exchange / Queue 名称"}, {"key": "partition", "type": "integer", "desc": "分区编号"}, {"key": "offset", "type": "integer", "desc": "消息偏移量"}, {"key": "consumer_group", "type": "string", "desc": "消费组名"}, {"key": "broker_id", "type": "string", "desc": "Broker 节点 ID"}]}, {"group": "infra", "slot": "extra.cache.*", "title": "缓存组件细节", "scene": "component_category = cache（Redis / Memcached / Valkey）", "fields": [{"key": "db_index", "type": "integer", "desc": "逻辑库编号（如 Redis DB 0..15）"}, {"key": "key_prefix", "type": "string", "desc": "脱敏后的 Key 前缀（避免高基数完整 Key）"}, {"key": "command", "type": "string", "desc": "命令名或参数摘要（如 HGETALL / KEYS）"}, {"key": "duration_ms", "type": "number", "desc": "命令耗时（毫秒）"}]}]};
 
 function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 
@@ -1020,10 +992,8 @@ function switchRefTab(t){
 document.querySelectorAll('#rtTabs .rt-tab').forEach(btn=>{
   btn.addEventListener('click',()=>switchRefTab(btn.dataset.tab));
 });
-function jumpToExtra(tbl){
+function jumpToExtra(){
   switchRefTab('extra');
-  const btn=document.querySelector(`#fExtra .f-chip[data-t="${tbl}"]`);
-  if(btn) btn.click();
   document.getElementById('ref-top').scrollIntoView({behavior:'smooth'});
 }
 
@@ -1035,68 +1005,60 @@ function renderIdxBadges(idx){
   }).join('');
 }
 
-function makeTableController(tableName, list, sharedSet, tbId, qId, fId, cntId){
-  const state={q:'', filters:new Set()};
-  function draw(){
-    const kw=state.q.trim().toLowerCase();
-    const rows=list.filter(c=>{
-      if(state.filters.has('req') && !c.required) return false;
-      if(state.filters.has('idx') && (!c.index || c.index==='—')) return false;
-      if(state.filters.has('shared') && !sharedSet.has(c.name)) return false;
-      if(kw && !(c.name+' '+c.type+' '+c.index+' '+c.desc).toLowerCase().includes(kw)) return false;
-      return true;
-    });
-    document.getElementById(cntId).textContent=`显示 ${rows.length} / ${list.length}`;
-    document.getElementById(tbId).innerHTML=rows.map(c=>`
-      <tr>
-        <td class="c-num">${c.n}</td>
-        <td class="c-name"><code>${esc(c.name)}</code>${sharedSet.has(c.name)?'<i class="sh-dot" title="两表共享底座列"></i>':''}</td>
-        <td class="c-type"><code>${esc(c.type)}</code></td>
-        <td>${c.required?'<span class="badge-req">必填</span>':'<span class="badge-opt">可空</span>'}</td>
-        <td>${renderIdxBadges(c.index)}</td>
-        <td class="c-desc">${esc(c.desc)}${c.name==='extra'?`<a class="extra-jump" href="#panel-extra" onclick="jumpToExtra('${tableName}');return false;">查看扩展字段 →</a>`:''}</td>
-      </tr>`).join('') || '<tr><td colspan="6" style="text-align:center;padding:28px;color:var(--t3)">无匹配字段</td></tr>';
-  }
-  document.getElementById(qId).addEventListener('input',e=>{state.q=e.target.value;draw();});
-  document.querySelectorAll('#'+fId+' .f-chip').forEach(ch=>{
-    ch.addEventListener('click',()=>{
-      const f=ch.dataset.f;
-      if(state.filters.has(f)){state.filters.delete(f);ch.classList.remove('on');}
-      else{state.filters.add(f);ch.classList.add('on');}
-      draw();
-    });
-  });
-  draw();
-}
-
 function copyText(btn, text){
   navigator.clipboard.writeText(text).then(()=>{const o=btn.textContent;btn.textContent='已复制';setTimeout(()=>btn.textContent=o,1400);});
 }
 
 (function init(){
-  const app=RT_DATA.app||{cols:[],ddl:'',samples:[]};
-  const infra=RT_DATA.infra||{cols:[],ddl:'',samples:[]};
-  const appNames=new Set(app.cols.map(c=>c.name));
-  const sharedSet=new Set(infra.cols.map(c=>c.name).filter(n=>appNames.has(n)));
-
-  document.getElementById('stAppCols').textContent=app.cols.length;
-  document.getElementById('stInfraCols').textContent=infra.cols.length;
-  document.getElementById('stSharedCols').textContent=RT_DATA.sharedCols??sharedSet.size;
-  document.getElementById('txtSharedCols').textContent=RT_DATA.sharedCols??sharedSet.size;
-  document.getElementById('cntApp').textContent=app.cols.length;
-  document.getElementById('cntInfra').textContent=infra.cols.length;
-  document.getElementById('cntSlots').textContent=(RT_DATA.extraSlots||[]).length;
-  document.getElementById('cntEnums').textContent=(RT_DATA.enums||[]).length;
-
-  makeTableController('app_log', app.cols, sharedSet, 'tbApp', 'qApp', 'fApp', 'qAppCnt');
-  makeTableController('infra_log', infra.cols, sharedSet, 'tbInfra', 'qInfra', 'fInfra', 'qInfraCnt');
-
+  const tbl=RT_DATA.table||{cols:[],ddl:'',samples:[]};
+  const cols=tbl.cols||[];
   const slots=RT_DATA.extraSlots||[];
-  const exState={q:'', tbl:'all'};
+  const enums=RT_DATA.enums||[];
+
+  document.getElementById('stTotalCols').textContent=cols.length;
+  document.getElementById('stExtraSlots').textContent=slots.length;
+  document.getElementById('cntCols').textContent=cols.length;
+  document.getElementById('cntSlots').textContent=slots.length;
+  document.getElementById('cntEnums').textContent=enums.length;
+
+  const colState={q:'', filters:new Set()};
+  const infraColNames=new Set(['component_category','component_type']);
+  function drawCols(){
+    const kw=colState.q.trim().toLowerCase();
+    const rows=cols.filter(c=>{
+      if(colState.filters.has('req') && !c.required) return false;
+      if(colState.filters.has('idx') && (!c.index || c.index==='—')) return false;
+      if(colState.filters.has('infra') && !infraColNames.has(c.name)) return false;
+      if(kw && !(c.name+' '+c.type+' '+c.index+' '+c.desc).toLowerCase().includes(kw)) return false;
+      return true;
+    });
+    document.getElementById('qColsCnt').textContent=`显示 ${rows.length} / ${cols.length}`;
+    document.getElementById('tbCols').innerHTML=rows.map(c=>`
+      <tr>
+        <td class="c-num">${c.n}</td>
+        <td class="c-name"><code>${esc(c.name)}</code></td>
+        <td class="c-type"><code>${esc(c.type)}</code></td>
+        <td>${c.required?'<span class="badge-req">必填</span>':'<span class="badge-opt">可空</span>'}</td>
+        <td>${renderIdxBadges(c.index)}</td>
+        <td class="c-desc">${esc(c.desc)}${c.name==='extra'?'<a class="extra-jump" href="#panel-extra" onclick="jumpToExtra();return false;">查看扩展字段 →</a>':''}</td>
+      </tr>`).join('') || '<tr><td colspan="6" style="text-align:center;padding:28px;color:var(--t3)">无匹配字段</td></tr>';
+  }
+  document.getElementById('qCols').addEventListener('input',e=>{colState.q=e.target.value;drawCols();});
+  document.querySelectorAll('#fCols .f-chip').forEach(ch=>{
+    ch.addEventListener('click',()=>{
+      const f=ch.dataset.f;
+      if(colState.filters.has(f)){colState.filters.delete(f);ch.classList.remove('on');}
+      else{colState.filters.add(f);ch.classList.add('on');}
+      drawCols();
+    });
+  });
+  drawCols();
+
+  const exState={q:'', grp:'all'};
   function drawSlots(){
     const kw=exState.q.trim().toLowerCase();
     const list=slots.filter(s=>{
-      if(exState.tbl!=='all' && s.table!==exState.tbl) return false;
+      if(exState.grp!=='all' && s.group!==exState.grp) return false;
       if(!kw) return true;
       const hay=(s.slot+' '+s.title+' '+s.scene+' '+s.fields.map(f=>f.key+' '+f.type+' '+f.desc).join(' ')).toLowerCase();
       return hay.includes(kw);
@@ -1107,7 +1069,7 @@ function copyText(btn, text){
         <div class="slot-head">
           <div class="slot-top">
             <span class="slot-path">${esc(s.slot)}</span>
-            <span class="slot-tbl-tag ${s.table==='infra_log'?'infra':''}">${esc(s.table)}</span>
+            <span class="slot-tbl-tag ${s.group==='infra'?'infra':''}">${s.group==='infra'?'基础组件':'应用与通用'}</span>
           </div>
           <div class="slot-meta"><b>${esc(s.title)}</b> · ${esc(s.scene)}</div>
         </div>
@@ -1121,24 +1083,23 @@ function copyText(btn, text){
     ch.addEventListener('click',()=>{
       document.querySelectorAll('#fExtra .f-chip').forEach(x=>x.classList.remove('on'));
       ch.classList.add('on');
-      exState.tbl=ch.dataset.t;
+      exState.grp=ch.dataset.t;
       drawSlots();
     });
   });
   drawSlots();
 
-  document.getElementById('enumGrid').innerHTML=(RT_DATA.enums||[]).map(en=>`
+  document.getElementById('enumGrid').innerHTML=enums.map(en=>`
     <div class="enum-card">
       <div class="enum-head"><h3>${esc(en.field)}</h3><span class="enum-cnt">${en.values.length} 项</span></div>
       <p class="ec-sub">${esc(en.scope)} · ${esc(en.desc)}</p>
       <div class="enum-chips">${en.values.map(v=>`<span class="enum-chip">${esc(v)}</span>`).join('')}</div>
     </div>`).join('');
 
+  const sampleLabels=['K8s 业务应用样例','宿主机文件应用样例','APISIX 网关访问样例','PostgreSQL 慢查询样例'];
   const blocks=[
-    {kind:'ddl', title:'runtime_log.app_log — Doris DDL (020_app_log.sql)', code:app.ddl},
-    {kind:'ddl', title:'runtime_log.infra_log — Doris DDL (030_infra_log.sql)', code:infra.ddl},
-    ...app.samples.map((s,i)=>({kind:'sample', title:`app_log Kafka 传输样例 #${i+1}`, code:JSON.stringify(s,null,2)})),
-    ...infra.samples.map((s,i)=>({kind:'sample', title:`infra_log Kafka 传输样例 #${i+1}`, code:JSON.stringify(s,null,2)})),
+    {kind:'ddl', title:'runtime_log.log_record — Doris DDL (010_log_record.sql)', code:tbl.ddl},
+    ...(tbl.samples||[]).map((s,i)=>({kind:'sample', title:`log_record Kafka 传输样例 #${i+1}（${sampleLabels[i]||'样例'}）`, code:JSON.stringify(s,null,2)})),
   ];
   const host=document.getElementById('ddlBoxes');
   function drawDdl(filterKind){

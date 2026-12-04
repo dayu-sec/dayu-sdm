@@ -97,19 +97,16 @@ class FieldCoverageTests(unittest.TestCase):
 
     def test_runtime_standard_tables_and_enums(self):
         rt = build_pages.runtime_data()
-        app_names = [c["name"] for c in rt["app"]["cols"]]
-        infra_names = [c["name"] for c in rt["infra"]["cols"]]
-        self.assertEqual(len(app_names), 22)
-        self.assertEqual(len(infra_names), 29)
-        self.assertEqual(rt["sharedCols"], 18)
-        self.assertEqual(app_names[:3], ["tenant_id", "occur_time", "raw_id"])
-        self.assertEqual(infra_names[:3], ["tenant_id", "occur_time", "raw_id"])
-        self.assertIn("instance_id", app_names)
-        self.assertNotIn("pod_name", app_names)
-        self.assertIn("service_name", infra_names)
-        self.assertIn("extra", infra_names)
-        self.assertGreaterEqual(len(rt["app"]["samples"]), 2)
-        self.assertGreaterEqual(len(rt["infra"]["samples"]), 2)
+        names = [c["name"] for c in rt["table"]["cols"]]
+        self.assertEqual(len(names), 24)
+        self.assertEqual(names[:3], ["tenant_id", "occur_time", "raw_id"])
+        self.assertIn("log_domain", names)
+        self.assertIn("component_category", names)
+        self.assertIn("component_type", names)
+        self.assertIn("instance_id", names)
+        self.assertNotIn("pod_name", names)
+        self.assertIn("extra", names)
+        self.assertGreaterEqual(len(rt["table"]["samples"]), 4)
         slot_names = {s["slot"] for s in rt["extraSlots"]}
         self.assertTrue({"extra.k8s.*", "extra.business.*", "extra.db.*", "extra.http.*", "extra.mq.*", "extra.cache.*"} <= slot_names)
 
